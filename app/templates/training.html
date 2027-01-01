@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}训练过程{% endblock %}
+{% block crumb %}训练过程 Training{% endblock %}
+{% block content %}
+<h1>模型训练与调参过程</h1>
+<p class="page-sub">三个模型均训练 15 个 epoch，使用同一患者级划分、同一损失函数、同一优化器与增强策略。每个 epoch 结束后在验证集上计算 Dice / IoU / Precision / Recall，并保存最佳检查点。</p>
+
+<div class="grid g4" style="margin-bottom:18px">
+  <div class="card kpi"><div class="label">训练集切片</div><div class="value">10,788</div><div class="meta">175 例 · 正切片 3,306</div></div>
+  <div class="card kpi"><div class="label">验证集切片</div><div class="value">2,501</div><div class="meta">37 例 · 用于模型选择与阈值</div></div>
+  <div class="card kpi"><div class="label">测试集病例</div><div class="value">38</div><div class="meta">仅用于最终评价</div></div>
+  <div class="card kpi"><div class="label">训练轮数</div><div class="value">15<small> epochs</small></div><div class="meta">批大小 32 · 早停未启用，固定预算对比</div></div>
+</div>
+
+<div class="card" style="margin-bottom:18px">
+  <div class="card-head">
+    <div><h3>训练曲线</h3><p class="hint">左：训练损失；右：验证集平均 Dice（阈值 0.5，按病例聚合）。曲线已按各模型实际日志绘制。</p></div>
+    <span class="tag">RTX 5070 Laptop · 8 GB</span>
+  </div>
+  <div class="figure-wrap"><img class="figure" src="/figures/fig_training_curves.png" alt="training curves"></div>
+  <div class="grid g3" style="margin-top:14px">
+    <div class="note"><b>MLP：</b>损失下降但验证 Dice 低且波动，说明全连接结构难以从整幅图像中重建精细空间结构。</div>
+    <div class="note warn"><b>CNN：</b>学习稳定，但末端 16×16 分辨率限制边界；验证 Dice 低于 U-Net。</div>
+    <div class="note"><b>U-Net：</b>训练损失最低、验证 Dice 最高；跳跃连接带来更稳定的边界预测。</div>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:18px">
+  <div class="card-head"><div><h3>每个 epoch 的验证集表现</h3><p class="hint">表中为验证集 37 例的病例级均值（阈值 0.5），用于观察收敛过程；最终阈值在训练结束后用验证集网格搜索确定。</p></div></div>
+  {% for name in ["mlp","cnn","unet"] %}
+  <div style="margin-bottom:18px">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
+      <h3 style="margin:0">{{ display[name] }}</h3>
+      <span class="tag {{ 'green' if name=='unet' else ('orange' if name=='cnn' else 'red') }}">参数量 {{ "%.2f"|format(metrics[name].params/1000000) }} M</span>
+      <span class="hint">最佳 epoch {{ metrics[name].best_epoch }} · 验证 Dice {{ "%.4f"|format(metrics[name].val_best.dice) }} · 阈值 {{ "%.2f"|format(metrics[name].threshold) }}</span>
+    </div>
+    <table>
+      <thead><tr><th>Epoch</th><th>训练损失</th><th>验证 Dice</th><th>验证 IoU</th><th>验证 Precision</th><th>验证 Recall</th><th>学习率</th><th>耗时 (s)</th></tr></thead>
+      <tbody>
+      {% for r in histories[name] %}
+      <tr {% if r.epoch == metrics[name].best_epoch %}class="best"{% endif %}>
+        <td class="num">{{ "%02d"|format(r.epoch) }}</td>
+        <td class="num">{{ "%.4f"|format(r.train_loss) }}</td>
+        <td class="num"><b>{{ "%.4f"|format(r.val_dice) }}</b></td>
+        <td class="num">{{ "%.4f"|format(r.val_iou) }}</td>
+        <td class="num">{{ "%.4f"|format(r.val_precision) }}</td>
+        <td class="num">{{ "%.4f"|format(r.val_recall) }}</td>
+        <td class="num">{{ "%.2e"|format(r.lr) }}</td>
+        <td class="num">{{ "%.1f"|format(r.time_sec) }}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="grid g2">
+  <div class="card">
+    <div class="card-head"><div><h3>训练策略细节</h3></div></div>
+    <ul class="list">
+      <li><span class="ico">1</span><div><b>正负切片不均衡：</b>15,684 张切片中 4,822 张含病灶（30.7%）。使用 WeightedRandomSampler 提高正切片采样概率（×5），并对含脑负切片给 ×1、空切片 ×0.2。</div></li>
+      <li><span class="ico">2</span><div><b>像素级不均衡：</b>病灶像素占整幅切片比例很低，因此 BCE 使用 pos_weight=5，并与 Soft Dice 各占 50%。</div></li>
+      <li><span class="ico">3</span><div><b>增强的空间一致性：</b>几何变换同时作用于图像与 mask；mask 使用最近邻采样，避免出现 0/1 之外的插值标签。</div></li>
+      <li><span class="ico">4</span><div><b>训练稳定性：</b>混合精度（FP16 + GradScaler）、梯度裁剪（max_norm=5.0）、AdamW 权重衰减 1e-4。</div></li>
+      <li><span class="ico">5</span><div><b>模型选择：</b>每轮在验证集上评估并保存检查点；训练结束后再比较 best / last 两个检查点的验证集最优 Dice，选择更高者。</div></li>
+    </ul>
+  </div>
+  <div class="card">
+    <div class="card-head"><div><h3>复现实验</h3><p class="hint">固定随机种子 42；所有数据划分、检查点与指标均落盘。</p></div></div>
+    <div class="formula">python src/preprocess.py
+python src/make_split.py
+python src/train.py --model unet --epochs 15 --batch 32
+python src/train.py --model cnn  --epochs 15 --batch 32
+python src/train.py --model mlp  --epochs 15 --batch 32
+python src/evaluate.py --models mlp cnn unet</div>
+    <div class="note" style="margin-top:12px"><b>随机种子：</b>42（Python / NumPy / PyTorch / CUDA）。数据划分使用固定 seed 与病灶体积四分位分层；检查点、预测概率与逐病例指标均保存在 <code>runs/</code> 与 <code>results/</code>。</div>
+  </div>
+</div>
+{% endblock %}

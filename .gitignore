@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.edgeheadless/
+runs/**/*.pt
+deliverables/完整代码与结果.zip
+app/server.log
+preview-*.png
+shot*.js
+test-site*.js
+overflow*.js
+testpart*.bin

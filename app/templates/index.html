@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block title %}总览{% endblock %}
+{% block crumb %}总览 Dashboard{% endblock %}
+{% block content %}
+<h1>脑卒中病灶自动分割与测量</h1>
+<p class="page-sub">基于 ISLES-2022 多中心多模态 MRI 数据集，完整实现 MLP、CNN、U-Net 三种方法的数据处理、训练、评价与可视化展示。</p>
+
+<div class="hero">
+  <h2>从 MRI 到病灶定量：一条可复现的深度学习流水线</h2>
+  <p>以 FLAIR、DWI、ADC 三个模态为输入，在患者级严格划分的前提下训练三种分割模型；统一使用 Dice、IoU、Pixel Accuracy、Precision、Recall 评价，并把训练过程、评价结果和分割样例搬到可交互的网站 / 小程序中。</p>
+  <div class="chips">
+    <span class="chip">ISLES-2022 · 250 例</span>
+    <span class="chip">3 个模态 · 15,684 张轴位切片</span>
+    <span class="chip">7.0 : 1.5 : 1.5 患者级划分</span>
+    <span class="chip">MLP / CNN / U-Net</span>
+  </div>
+  <div class="hero-actions">
+    <a class="btn btn-primary" href="/demo">进入在线体验 →</a>
+    <a class="btn" href="/results">查看完整评价</a>
+    <a class="btn" href="/gallery">分割结果画廊</a>
+  </div>
+</div>
+
+<div class="grid g4" style="margin-bottom:18px">
+  <div class="card kpi">
+    <div class="label">数据集病例数</div>
+    <div class="value">250<small> 例</small></div>
+    <div class="meta">3 个卒中中心 · 3 种 MRI 序列</div>
+    <div class="bar"><i style="width:100%"></i></div>
+  </div>
+  <div class="card kpi">
+    <div class="label">轴位切片总数</div>
+    <div class="value">{{ "{:,}".format(summary.stats.total_slices) }}</div>
+    <div class="meta">其中病灶阳性切片 {{ "{:,}".format(summary.stats.positive_slices) }} 张</div>
+    <div class="bar"><i style="width:{{ (100*summary.stats.positive_slices/summary.stats.total_slices)|round(1) }}%"></i></div>
+  </div>
+  <div class="card kpi">
+    <div class="label">专家标注平均病灶体积</div>
+    <div class="value">{{ "%.1f"|format(summary.stats.lesion_volume_ml.mean) }}<small> mL</small></div>
+    <div class="meta">中位数 {{ "%.1f"|format(summary.stats.lesion_volume_ml.median) }} mL · 范围 0–{{ "%.0f"|format(summary.stats.lesion_volume_ml.max) }} mL</div>
+    <div class="bar"><i style="width:68%"></i></div>
+  </div>
+  <div class="card kpi">
+    <div class="label">最佳模型测试集 Dice</div>
+    <div class="value">{{ "%.3f"|format(best_metrics.test.dice.mean) }}<small> ± {{ "%.3f"|format(best_metrics.test.dice.std) }}</small></div>
+    <div class="meta">{{ display[best_model] }} · 阈值 {{ "%.2f"|format(best_metrics.threshold) }} · 95% CI {{ "%.3f"|format(best_metrics.test_dice_ci95[0]) }}–{{ "%.3f"|format(best_metrics.test_dice_ci95[1]) }}</div>
+    <div class="bar"><i style="width:{{ (best_metrics.test.dice.mean*100)|round(1) }}%;background:linear-gradient(90deg,#F2A541,#E8892B)"></i></div>
+  </div>
+</div>
+
+<div class="grid g2" style="margin-bottom:18px">
+  <div class="card">
+    <div class="card-head">
+      <div><h3>三种方法 · 同一评价协议</h3><p class="hint">同一患者级划分、同一预处理、同一损失函数与训练轮数；测试集 38 例从未参与调参。</p></div>
+      <span class="tag">TEST n=38</span>
+    </div>
+    <table>
+      <thead><tr><th>方法</th><th>参数量</th><th>Dice ↑</th><th>IoU ↑</th><th>Precision ↑</th><th>Recall ↑</th></tr></thead>
+      <tbody>
+      {% for name in ["mlp","cnn","unet"] %}
+      {% set m = metrics[name] %}
+      <tr class="{{ 'best' if name == best_model else '' }}">
+        <td><b>{{ display[name] }}</b>{% if name == best_model %} <span class="tag green">最佳</span>{% endif %}</td>
+        <td class="num">{{ "%.2f"|format(m.params/1000000) }} M</td>
+        <td class="num"><b>{{ "%.3f"|format(m.test.dice.mean) }}</b> ± {{ "%.3f"|format(m.test.dice.std) }}</td>
+        <td class="num">{{ "%.3f"|format(m.test.iou.mean) }} ± {{ "%.3f"|format(m.test.iou.std) }}</td>
+        <td class="num">{{ "%.3f"|format(m.test.precision.mean) }} ± {{ "%.3f"|format(m.test.precision.std) }}</td>
+        <td class="num">{{ "%.3f"|format(m.test.recall.mean) }} ± {{ "%.3f"|format(m.test.recall.std) }}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <div class="note" style="margin-top:14px">
+      <b>读数提示：</b>像素级准确率受背景主导，单独看 Pixel Accuracy 会高估模型；因此本文以 Dice / IoU 为主，Precision / Recall 用于解释“多报”与“漏报”的权衡。
+    </div>
+    <div style="margin-top:12px"><a class="btn" href="/results">查看全部指标与误差分析 →</a></div>
+  </div>
+  <div class="card">
+    <div class="card-head">
+      <div><h3>训练曲线</h3><p class="hint">训练损失持续下降；验证 Dice 在后期趋于稳定，模型选择与阈值均在验证集完成。</p></div>
+      <span class="tag orange">15 epochs</span>
+    </div>
+    <div class="figure-wrap"><img class="figure" src="/figures/fig_training_curves.png" alt="training curves"></div>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:18px">
+  <div class="card-head">
+    <div><h3>实验流程</h3><p class="hint">从公开数据到可交互展示，所有中间产物均保存，可逐项复核。</p></div>
+    <span class="tag">REPRODUCIBLE</span>
+  </div>
+  <div class="grid g4">
+    <div class="card" style="box-shadow:none;border-radius:14px;background:#F8FBFD">
+      <div class="tag">01 · 数据</div>
+      <h3 style="margin-top:10px">250 例，3 模态</h3>
+      <p class="hint">FLAIR / DWI / ADC + 专家 mask；FLAIR 与 DWI 原生分辨率不同，统一重采样至 mask 网格。</p>
+    </div>
+    <div class="card" style="box-shadow:none;border-radius:14px;background:#F8FBFD">
+      <div class="tag orange">02 · 预处理</div>
+      <h3 style="margin-top:10px">128×128 · 逐例归一化</h3>
+      <p class="hint">1%–99% 分位截断到 [0,1]；15,684 张轴位切片；患者级 7:1.5:1.5 分层划分。</p>
+    </div>
+    <div class="card" style="box-shadow:none;border-radius:14px;background:#F8FBFD">
+      <div class="tag green">03 · 建模</div>
+      <h3 style="margin-top:10px">MLP / CNN / U-Net</h3>
+      <p class="hint">同一输入、损失、优化器与 15 轮训练；比较归纳偏置与跳跃连接带来的差异。</p>
+    </div>
+    <div class="card" style="box-shadow:none;border-radius:14px;background:#F8FBFD">
+      <div class="tag red">04 · 展示</div>
+      <h3 style="margin-top:10px">网站 / 小程序</h3>
+      <p class="hint">数据集、模型介绍、训练曲线、指标、分割画廊与在线体验，一键查看。</p>
+    </div>
+  </div>
+</div>
+
+<div class="grid g2">
+  <div class="card">
+    <div class="card-head"><div><h3>核心发现</h3><p class="hint">只描述本实验实际观察到的结果。</p></div></div>
+    <ul class="list">
+      <li><span class="ico">1</span><div><b>U-Net 优于 CNN 与 MLP：</b>在相同数据与训练预算下，U-Net 的 Dice 为 {{ "%.3f"|format(metrics.unet.test.dice.mean) }}，CNN 为 {{ "%.3f"|format(metrics.cnn.test.dice.mean) }}，MLP 为 {{ "%.3f"|format(metrics.mlp.test.dice.mean) }}。</div></li>
+      <li><span class="ico">2</span><div><b>跳跃连接带来边界收益：</b>CNN 末端仅 16×16 分辨率，U-Net 通过同层跳跃连接保留高分辨率纹理，病灶边界更贴合专家标注。</div></li>
+      <li><span class="ico">3</span><div><b>MLP 的局限：</b>展平后丢失局部邻域关系，且参数量最大（29.5 M），但对小病灶的召回和边界精度最弱，说明空间归纳偏置很重要。</div></li>
+      <li><span class="ico">4</span><div><b>阈值不能照搬 0.5：</b>在验证集上选择阈值后，精确率与召回率更平衡；测试集只使用验证集确定的阈值与检查点，避免信息泄漏。</div></li>
+    </ul>
+  </div>
+  <div class="card">
+    <div class="card-head"><div><h3>数据集样例</h3><p class="hint">同一轴位层面的 FLAIR / DWI / ADC 与专家标注。</p></div><a class="tag" href="/dataset">更多 →</a></div>
+    <div class="figure-wrap"><img class="figure" src="/figures/fig_modalities.png" alt="modalities"></div>
+  </div>
+</div>
+{% endblock %}

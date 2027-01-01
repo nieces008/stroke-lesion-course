@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}在线体验{% endblock %}
+{% block crumb %}在线体验 Demo{% endblock %}
+{% block content %}
+{% if embed %}<style>.sidebar,.topbar,.page-sub,.footer{display:none}.main{margin-left:0;width:100%;max-width:100%;padding:8px 12px}h1{font-size:22px;margin-bottom:8px}.card{padding:16px;margin-top:12px}.hero{display:none}</style>{% endif %}
+<h1>在线体验：选择病例，查看模型分割</h1>
+<p class="page-sub">这里加载的是测试集病例的真实模型输出（非示意图）。选择病例与模型后，后端读取对应概率图并渲染“FLAIR + 专家标注 + 模型预测”的叠加图，同时返回该病例的 Dice、IoU、Precision、Recall。</p>
+
+<div class="demo-grid">
+  <div class="card controls">
+    <div class="card-head"><div><h3>病例与模型</h3><p class="hint">测试集 38 例，全部未参与训练。</p></div></div>
+    <label for="caseSelect">测试病例</label>
+    <select id="caseSelect"></select>
+    <label>模型</label>
+    <div class="seg" id="modelSeg">
+      <button data-model="mlp" onclick="setModel('mlp',this)">MLP</button>
+      <button data-model="cnn" onclick="setModel('cnn',this)">CNN</button>
+      <button data-model="unet" class="on" onclick="setModel('unet',this)">U-Net</button>
+    </div>
+    <button class="btn btn-primary" style="width:100%;margin-top:16px" onclick="runInfer()">运行推理</button>
+    <div class="note" style="margin-top:14px" id="caseInfo">正在加载病例列表…</div>
+    <div class="note warn" style="margin-top:10px"><b>说明：</b>本演示使用预处理后的病例概率图；完整的上传 NIfTI 推理接口已在后端实现，可直接对新的 3 模态 NIfTI 文件运行 U-Net。</div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <div><h3 id="resultTitle">分割结果</h3><p class="hint" id="resultSub">选择病例后点击“运行推理”。</p></div>
+      <span class="tag" id="modelTag">U-Net</span>
+    </div>
+    <div class="figure-wrap" style="min-height:320px;display:flex;align-items:center;justify-content:center">
+      <img id="resultImg" class="figure" src="" alt="" style="display:none;max-height:520px;width:auto">
+      <div id="placeholder" class="hint" style="text-align:center;padding:80px 20px">尚无结果<br>点击左侧“运行推理”开始</div>
+    </div>
+    <div class="metric-mini">
+      <div><b id="mDice">—</b><span>Dice</span></div>
+      <div><b id="mIou">—</b><span>IoU</span></div>
+      <div><b id="mPrec">—</b><span>Precision</span></div>
+      <div><b id="mRec">—</b><span>Recall</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="grid g3" style="margin-top:18px">
+  <div class="card"><div class="card-head"><div><h3>叠加图图例</h3></div></div><ul class="list"><li><span class="ico" style="background:#EAF6F1;color:#2A9D8F">绿</span><div>专家标注轮廓</div></li><li><span class="ico" style="background:#FDECEC;color:#C44241">红</span><div>模型预测区域</div></li><li><span class="ico">灰</span><div>FLAIR 原图</div></li></ul></div>
+  <div class="card"><div class="card-head"><div><h3>为什么只选测试集？</h3></div></div><p class="hint" style="line-height:1.8">测试集病例从未参与训练、检查点选择或阈值选择，能客观反映模型泛化能力。训练集样例的 Dice 会偏高，不适合作为展示。</p></div>
+  <div class="card"><div class="card-head"><div><h3>阈值</h3></div></div><p class="hint" style="line-height:1.8">后端使用验证集选定的阈值（各模型不同）。阈值改变会同时影响 Precision 与 Recall；本页不做在线调阈值，避免“看着测试结果调参数”。</p></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+let currentModel='unet';
+const caseSelect=document.getElementById('caseSelect');
+async function loadCases(){
+  const r=await fetch('/api/cases'); const data=await r.json();
+  caseSelect.innerHTML=data.cases.map(c=>`<option value="${c.case_id}">${c.label} · ${c.volume.toFixed(1)} mL</option>`).join('');
+  caseSelect.value=data.default;
+  updateInfo(); runInfer();
+}
+function updateInfo(){
+  const opt=caseSelect.options[caseSelect.selectedIndex];
+  document.getElementById('caseInfo').innerHTML='<b>'+opt.text+'</b><br>提示：切换病例或模型会自动重新推理。';
+}
+caseSelect.addEventListener('change',()=>{updateInfo();runInfer();});
+function setModel(m,btn){currentModel=m;document.querySelectorAll('#modelSeg button').forEach(b=>b.classList.remove('on'));btn.classList.add('on');document.getElementById('modelTag').textContent=m.toUpperCase();runInfer();}
+async function runInfer(){
+  const cid=caseSelect.value; if(!cid) return;
+  document.getElementById('resultSub').textContent='推理中…';
+  const r=await fetch('/api/predict?case='+encodeURIComponent(cid)+'&model='+currentModel);
+  const d=await r.json();
+  if(!d.ok){document.getElementById('resultSub').textContent='加载失败：'+d.error;return;}
+  const img=document.getElementById('resultImg'); img.src=d.image; img.style.display='block';
+  document.getElementById('placeholder').style.display='none';
+  document.getElementById('resultTitle').textContent='病例 '+cid.replace('sub-strokecase','#');
+  document.getElementById('resultSub').textContent='最大病灶层面 · 病灶体积 '+d.volume.toFixed(1)+' mL · 阈值 '+d.threshold.toFixed(2);
+  document.getElementById('mDice').textContent=d.metrics.dice.toFixed(3);
+  document.getElementById('mIou').textContent=d.metrics.iou.toFixed(3);
+  document.getElementById('mPrec').textContent=d.metrics.precision.toFixed(3);
+  document.getElementById('mRec').textContent=d.metrics.recall.toFixed(3);
+}
+loadCases();
+</script>
+{% endblock %}

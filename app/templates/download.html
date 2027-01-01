@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}下载中心{% endblock %}
+{% block crumb %}下载中心 Downloads{% endblock %}
+{% block content %}
+<h1>下载中心</h1>
+<p class="page-sub">所有交付物均为本地文件，可直接下载。建议先阅读《实验报告》，再用 PPT 进行汇报，用网站 / 小程序进行现场演示。PPT 每页均带有讲者备注，另附逐页讲稿。</p>
+
+<div class="grid g2" style="margin-bottom:18px">
+  <div class="card">
+    <span class="tag">PRIMARY</span>
+    <h3 style="margin-top:10px">汇报 PPT</h3>
+    <p class="hint">约 20 页，包含背景、数据、预处理、三种模型原理、训练细节、指标表、分割对比、误差分析、网站展示与局限。每页带讲者备注。</p>
+    <div style="margin-top:14px"><a class="btn btn-primary" href="/downloads/脑卒中病灶分割_期末汇报.pptx">下载 PPTX</a></div>
+  </div>
+  <div class="card">
+    <span class="tag orange">REPORT</span>
+    <h3 style="margin-top:10px">实验报告</h3>
+    <p class="hint">完整文字版：数据说明、方法公式、训练配置、结果表、误差讨论与复现步骤。</p>
+    <div style="margin-top:14px"><a class="btn" href="/downloads/实验报告.pdf">下载 PDF 报告</a></div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-head"><div><h3>全部文件</h3><p class="hint">包含 PPT、报告、代码、指标、分割样例与小程序源码。</p></div></div>
+  <table>
+    <thead><tr><th>文件</th><th>大小</th><th>说明</th></tr></thead>
+    <tbody>
+    {% for f in files %}
+    <tr>
+      <td><a href="/downloads/{{ f.name }}" style="color:#0E7C86;font-weight:700">{{ f.name }}</a></td>
+      <td class="num">{{ "%.1f"|format(f.size/1024/1024) }} MB</td>
+      <td class="hint">点击下载</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

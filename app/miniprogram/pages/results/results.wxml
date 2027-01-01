@@ -1,0 +1,44 @@
+<view class="wrap">
+  <view class="hero" style="padding:30rpx 28rpx">
+    <view class="kicker">TEST SET · n=38 · PATIENT-LEVEL SPLIT</view>
+    <view class="title" style="font-size:36rpx">性能评估与分割画廊</view>
+    <view class="desc">病例级均值 ± 标准差；阈值与检查点在验证集确定，测试集只评估一次。</view>
+  </view>
+
+  <view class="card" wx:for="{{['unet','cnn','mlp']}}" wx:key="*this" style="{{item===best?'border:2rpx solid #9FD5D6;':''}}">
+    <view class="row">
+      <view><text style="font-size:30rpx;font-weight:800">{{item}}</text>
+        <text wx:if="{{item===best}}" class="tag" style="margin-left:10rpx">最佳</text>
+      </view>
+      <text style="font-size:22rpx;color:#6B7C93">{{models[item].params}} M · 阈值 {{models[item].thr}}</text>
+    </view>
+    <view class="table">
+      <view class="tr"><view class="th">Dice</view><view class="td" style="color:#0E7C86;font-size:30rpx">{{models[item].dice}}</view></view>
+      <view class="tr"><view class="th">IoU</view><view class="td">{{models[item].iou}}</view></view>
+      <view class="tr"><view class="th">Precision</view><view class="td">{{models[item].prec}}</view></view>
+      <view class="tr"><view class="th">Recall</view><view class="td">{{models[item].rec}}</view></view>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="h">指标对比</view>
+    <image class="img" src="{{base}}/figures/fig_metrics_bar.png" mode="widthFix"></image>
+  </view>
+
+  <view class="card">
+    <view class="h">分割结果画廊</view>
+    <view class="p">每个病例依次为 FLAIR、专家标注（绿）、MLP（红）、CNN（橙）、U-Net（青）。左右滑动查看。</view>
+    <scroll-view scroll-x="true" style="white-space:nowrap;margin-top:16rpx">
+      <view wx:for="{{gallery}}" wx:key="case_id" style="display:inline-block;width:560rpx;margin-right:18rpx;vertical-align:top">
+        <image src="{{base}}{{item.image}}" mode="widthFix" style="width:560rpx;border-radius:16rpx;border:1rpx solid #E6EDF5"></image>
+        <view style="font-size:21rpx;color:#6B7C93;margin-top:8rpx">{{item.label}} · {{item.volume}} mL · U-Net {{item.unet_dice}}</view>
+      </view>
+    </scroll-view>
+  </view>
+
+  <view class="card">
+    <view class="h">阈值选择与误差</view>
+    <view class="p">模型在验证集上做 0.10–0.90 阈值网格搜索；测试集不再调阈值。小病灶和边界模糊是多报 / 漏报的主要来源。</view>
+    <image class="img" src="{{base}}/figures/fig_error_analysis.png" mode="widthFix"></image>
+  </view>
+</view>

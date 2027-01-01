@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}数据集{% endblock %}
+{% block crumb %}数据集 Dataset{% endblock %}
+{% block content %}
+<h1>数据集获取与处理</h1>
+<p class="page-sub">ISLES-2022 是 ISLES 2022 缺血性卒中病灶分割挑战赛的训练集，共 250 例多中心 MRI，带有专家级病灶标注。本页说明数据来源、模态差异、预处理与患者级划分。</p>
+
+<div class="grid g4" style="margin-bottom:18px">
+  <div class="card kpi"><div class="label">病例数</div><div class="value">250</div><div class="meta">3 个卒中中心 · 3T / 1.5T 扫描仪</div></div>
+  <div class="card kpi"><div class="label">模态</div><div class="value">3<small> 种</small></div><div class="meta">FLAIR · DWI (b=1000) · ADC</div></div>
+  <div class="card kpi"><div class="label">切片数</div><div class="value">{{ "{:,}".format(summary.stats.total_slices) }}</div><div class="meta">正切片 {{ "{:,}".format(summary.stats.positive_slices) }}（{{ "%.1f"|format(100*summary.stats.positive_slices/summary.stats.total_slices) }}%）</div></div>
+  <div class="card kpi"><div class="label">空病灶病例</div><div class="value">3</div><div class="meta">保留在数据集中，用于检验假阳性</div></div>
+</div>
+
+<div class="card" style="margin-bottom:18px">
+  <div class="card-head">
+    <div><h3>数据集基本信息</h3><p class="hint">ISLES 2022: A multi-center magnetic resonance imaging stroke lesion segmentation dataset（arXiv:2206.06694, CC BY 4.0）。</p></div>
+    <span class="tag">CC BY 4.0</span>
+  </div>
+  <div class="grid g2">
+    <div class="figure-wrap"><img class="figure" src="/figures/fig_modalities.png" alt="ISLES modalities"></div>
+    <div>
+      <table>
+        <tbody>
+          <tr><th style="width:36%">任务</th><td>缺血性卒中病灶的像素级二分类分割</td></tr>
+          <tr><th>输入</th><td>FLAIR、DWI、ADC 三个已去颅骨的三维 MRI 序列</td></tr>
+          <tr><th>标签</th><td>专家手动勾画的病灶 mask（0/1）</td></tr>
+          <tr><th>原始空间</th><td>native space，未做跨病例配准；FLAIR 与 DWI/ADC 分辨率不同</td></tr>
+          <tr><th>本实验输入</th><td>以 mask 网格为参考，重采样后取轴位切片并缩放到 128×128</td></tr>
+          <tr><th>评价网格</th><td>128×128 预处理网格，mask 使用最近邻重采样</td></tr>
+        </tbody>
+      </table>
+      <div class="note" style="margin-top:14px">
+        <b>为什么以 mask 网格为准？</b> FLAIR 常见为 0.71 mm 高分辨率，而 DWI/ADC 与 mask 为 2 mm 分辨率。若把 DWI/ADC 上采样到 FLAIR 网格，会制造虚假细节并显著增加计算量；以 mask 网格为统一参考更符合“标签定义评价目标”的原则。
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:18px">
+  <div class="card-head">
+    <div><h3>预处理流程：六步，可追溯</h3><p class="hint">每个步骤都有明确的输入、输出与参数；归一化只在单例内部统计，不使用测试集统计量。</p></div>
+    <span class="tag orange">NIfTI → 128×128</span>
+  </div>
+  <div class="figure-wrap"><img class="figure" src="/figures/fig_pipeline.png" alt="preprocessing pipeline"></div>
+</div>
+
+<div class="grid g2" style="margin-bottom:18px">
+  <div class="card">
+    <div class="card-head"><div><h3>病灶体积分布</h3><p class="hint">长尾分布：中位数 {{ "%.1f"|format(summary.stats.lesion_volume_ml.median) }} mL，最大 {{ "%.0f"|format(summary.stats.lesion_volume_ml.max) }} mL。</p></div></div>
+    <div class="figure-wrap"><img class="figure" src="/figures/fig_dataset_stats.png" alt="volume distribution"></div>
+  </div>
+  <div class="card">
+    <div class="card-head"><div><h3>患者级划分与分层</h3><p class="hint">按病灶体积四分位分层，避免某个子集偏向极大或极小病灶。</p></div></div>
+    <div class="figure-wrap"><img class="figure" src="/figures/fig_split_volume.png" alt="split volume"></div>
+  </div>
+</div>
+
+<div class="grid g3">
+  {% for name, label, color in [("train","训练集","#0E7C86"),("val","验证集","#F2A541"),("test","测试集","#E45756")] %}
+  {% set vs = split.volume_summary[name] %}
+  <div class="card">
+    <div class="card-head"><div><h3>{{ label }} <span class="tag" style="background:{{ color }}22;color:{{ color }}">{{ split.counts[name] }} 例</span></h3><p class="hint">{{ "%.1f"|format(100*split.counts[name]/250) }}% 的病例</p></div></div>
+    <table>
+      <tbody>
+        <tr><th>有病灶病例</th><td>{{ vs.positive_cases }} / {{ vs.n }}</td></tr>
+        <tr><th>阳性切片 / 总切片</th><td>{{ "{:,}".format(vs.lesion_slices) }} / {{ "{:,}".format(vs.total_slices) }}</td></tr>
+        <tr><th>平均病灶体积</th><td>{{ "%.1f"|format(vs.mean) }} mL</td></tr>
+        <tr><th>中位病灶体积</th><td>{{ "%.1f"|format(vs.median) }} mL</td></tr>
+        <tr><th>最大病灶体积</th><td>{{ "%.1f"|format(vs.max) }} mL</td></tr>
+      </tbody>
+    </table>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="card" style="margin-top:18px">
+  <div class="card-head"><div><h3>关键设计：防数据泄漏</h3></div></div>
+  <div class="grid g3">
+    <div class="note"><b>患者级划分</b><br>同一病例的所有切片只出现在一个子集中，避免相邻切片同时进入训练和测试。</div>
+    <div class="note warn"><b>训练集专用增强</b><br>翻转、旋转、缩放、强度扰动只在训练时使用；验证/测试不做几何增强。</div>
+    <div class="note"><b>阈值只在验证集选择</b><br>测试集不参与阈值、检查点或超参数选择；测试结果仅用于最终报告。</div>
+  </div>
+</div>
+{% endblock %}

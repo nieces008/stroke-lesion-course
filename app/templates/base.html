@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}NeuroSeg{% endblock %} · 脑卒中病灶智能分割</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <a class="brand" href="/">
+      <div class="brand-mark">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M4 13h4l2-5 3 10 2.5-7 1.5 2h3" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <div><div class="brand-name">NeuroSeg</div><div class="brand-sub">STROKE LESION AI</div></div>
+    </a>
+    <div class="nav-label">工作台</div>
+    <nav class="nav">
+      <a href="/" class="{{ 'active' if request.path == '/' else '' }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        总览 Dashboard
+      </a>
+      <a href="/dataset" class="{{ 'active' if request.path == '/dataset' else '' }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg>
+        数据集 Dataset
+      </a>
+      <a href="/models" class="{{ 'active' if request.path == '/models' else '' }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="5" r="2"/><circle cx="19" cy="12" r="2"/><circle cx="12" cy="19" r="2"/><path d="M6.7 10.8l3.6-4M13.7 10.8l3.6 4M6.7 13.2l3.6 4M13.7 13.2l3.6-4"/></svg>
+        模型方法 Models
+      </a>
+      <a href="/training" class="{{ 'active' if request.path == '/training' else '' }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V5"/><path d="M4 19h16"/><path d="M7 15l4-5 3 3 5-7"/></svg>
+        训练过程 Training
+      </a>
+      <a href="/results" class="{{ 'active' if request.path == '/results' else '' }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="9"/><path d="M12 7l3 5-3 5-3-5z"/></svg>
+        性能评估 Metrics
+      </a>
+      <a href="/gallery" class="{{ 'active' if request.path == '/gallery' else '' }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-4-4 3-3-2-6 5"/></svg>
+        分割展示 Gallery
+      </a>
+      <a href="/demo" class="{{ 'active' if request.path == '/demo' else '' }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4h14v12H5z"/><path d="M8 20h8M12 16v4"/><path d="M9 8l2 2-2 2M13 12h3"/></svg>
+        在线体验 Demo
+      </a>
+    </nav>
+    <div class="nav-label">交付物</div>
+    <nav class="nav">
+      <a href="/download"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg>下载中心 Downloads</a>
+    </nav>
+    <div class="sidebar-foot">
+      <b>人工智能与计算科学 A</b><br>
+      期末考核 · 题目三（拓展题）<br>
+      ISLES-2022 · MLP / CNN / U-Net
+    </div>
+  </aside>
+  <main class="main">
+    <div class="topbar">
+      <div class="crumb">人工智能与计算科学 A / <b>{% block crumb %}脑卒中病灶分割{% endblock %}</b></div>
+      <div class="top-actions">
+        <span class="pill"><span class="dot"></span>本地可复现</span>
+        <a class="btn" href="/download">下载 PPT</a>
+      </div>
+    </div>
+    {% block content %}{% endblock %}
+    <div class="footer">
+      <span>© 2027 NeuroSeg · 脑卒中病灶自动分割与测量</span>
+      <span>数据：ISLES-2022（CC BY 4.0）· 仅用于课程学习与研究</span>
+    </div>
+  </main>
+</div>
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,43 @@
+<view class="wrap">
+  <view class="hero" style="padding:30rpx 28rpx">
+    <view class="kicker">ISLES-2022 · MULTI-CENTER MRI</view>
+    <view class="title" style="font-size:36rpx">数据集与预处理</view>
+    <view class="desc">250 例多中心 MRI，每例含 FLAIR、DWI、ADC 与专家病灶 mask。FLAIR 与 DWI/ADC 原生分辨率不同，统一重采样至 mask 网格。</view>
+  </view>
+
+  <view class="grid2">
+    <view class="stat"><view class="label">病例数</view><view class="val">{{stats.n_cases}}</view><view class="sub">CC BY 4.0</view></view>
+    <view class="stat"><view class="label">模态</view><view class="val">3</view><view class="sub">FLAIR / DWI / ADC</view></view>
+    <view class="stat"><view class="label">总切片</view><view class="val">{{stats.total_slices}}</view><view class="sub">正切片 {{stats.positive_slices}}</view></view>
+    <view class="stat"><view class="label">空病灶病例</view><view class="val">{{stats.empty_lesion_cases}}</view><view class="sub">保留用于检验假阳性</view></view>
+  </view>
+
+  <view class="card">
+    <view class="h">多模态样例</view>
+    <view class="p">同一轴位层面的 FLAIR、DWI、ADC 与专家标注（红色叠加）。</view>
+    <image class="img" src="{{base}}/figures/fig_modalities.png" mode="widthFix"></image>
+  </view>
+
+  <view class="card">
+    <view class="h">数据划分 · 7.0 : 1.5 : 1.5</view>
+    <view class="table">
+      <view class="tr"><view class="th">训练集</view><view class="td">{{split.train}} 例</view></view>
+      <view class="tr"><view class="th">验证集</view><view class="td">{{split.val}} 例</view></view>
+      <view class="tr"><view class="th">测试集</view><view class="td">{{split.test}} 例</view></view>
+    </view>
+    <view class="note">按病灶体积四分位分层；同一患者所有切片只属于一个子集，避免相邻层面泄漏。</view>
+    <image class="img" src="{{base}}/figures/fig_split_volume.png" mode="widthFix"></image>
+  </view>
+
+  <view class="card">
+    <view class="h">预处理六步</view>
+    <view class="p">读取 NIfTI → 统一 mask 网格 → 逐例 1%–99% 归一化 → 128×128 轴位切片 → 患者级划分 → 训练期增强。</view>
+    <image class="img" src="{{base}}/figures/fig_pipeline.png" mode="widthFix"></image>
+  </view>
+
+  <view class="card">
+    <view class="h">病灶体积分布</view>
+    <view class="p">长尾分布：中位数 {{stats.medianVol}} mL，均值 {{stats.meanVol}} mL，最大 {{stats.maxVol}} mL。</view>
+    <image class="img" src="{{base}}/figures/fig_dataset_stats.png" mode="widthFix"></image>
+  </view>
+</view>

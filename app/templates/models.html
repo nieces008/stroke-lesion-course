@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}模型方法{% endblock %}
+{% block crumb %}模型方法 Models{% endblock %}
+{% block content %}
+<h1>模型构建：MLP、CNN 与 U-Net</h1>
+<p class="page-sub">三个模型使用完全相同的输入（3×128×128，FLAIR/DWI/ADC）、损失函数、优化器与训练轮数，只改变网络结构，从而把性能差异归因于“空间归纳偏置”和“跳跃连接”，而不是训练预算。</p>
+
+<div class="grid g3" style="margin-bottom:18px">
+  <div class="card">
+    <span class="tag red">BASELINE 1</span>
+    <h3 style="margin-top:10px;font-size:18px">MLP</h3>
+    <p class="hint">将整幅图像展平为 49,152 维向量，经两个隐藏层后直接回归 16,384 个像素的 logit。</p>
+    <div class="figure-wrap" style="margin:12px 0"><img class="figure" src="/figures/fig_arch_mlp.png" alt="MLP architecture"></div>
+    <ul class="list">
+      <li><span class="ico">1</span><div><b>原理：</b>多层全连接 + 非线性激活，万能近似器；但每个像素的预测共享同一组全局权重。</div></li>
+      <li><span class="ico">2</span><div><b>参数量：</b>29.51 M，三者中最大。</div></li>
+      <li><span class="ico">3</span><div><b>局限：</b>没有局部感受野和权重共享，展平破坏二维邻域结构，难以刻画病灶边界。</div></li>
+    </ul>
+  </div>
+  <div class="card">
+    <span class="tag orange">BASELINE 2</span>
+    <h3 style="margin-top:10px;font-size:18px">CNN</h3>
+    <p class="hint">4 个卷积块逐级下采样到 16×16，再用 1×1 卷积得到粗分割，最后双线性上采样回 128×128。</p>
+    <div class="figure-wrap" style="margin:12px 0"><img class="figure" src="/figures/fig_arch_cnn.png" alt="CNN architecture"></div>
+    <ul class="list">
+      <li><span class="ico">1</span><div><b>原理：</b>卷积核局部连接 + 权重共享，池化扩大感受野，天然适合图像。</div></li>
+      <li><span class="ico">2</span><div><b>参数量：</b>1.17 M，最小。</div></li>
+      <li><span class="ico">3</span><div><b>局限：</b>没有解码器与跳跃连接，末端 16×16 分辨率丢失细节，边界粗糙、小病灶易漏。</div></li>
+    </ul>
+  </div>
+  <div class="card" style="border-color:#BFE4E1;background:linear-gradient(180deg,#fff,#F4FBFA)">
+    <span class="tag green">PROPOSED</span>
+    <h3 style="margin-top:10px;font-size:18px">U-Net</h3>
+    <p class="hint">4 级编码器-解码器；每次上采样与同层编码特征拼接，恢复空间细节。</p>
+    <div class="figure-wrap" style="margin:12px 0"><img class="figure" src="/figures/fig_arch_unet.png" alt="U-Net architecture"></div>
+    <ul class="list">
+      <li><span class="ico">1</span><div><b>原理：</b>编码器提取语义，解码器恢复分辨率，跳跃连接把高分辨率纹理直接送到对应层。</div></li>
+      <li><span class="ico">2</span><div><b>参数量：</b>7.85 M，在 CNN 与 MLP 之间。</div></li>
+      <li><span class="ico">3</span><div><b>选择理由：</b>医学分割的经典强基线；在样本量有限时，结构先验比单纯堆参数更有效。</div></li>
+    </ul>
+  </div>
+</div>
+
+<div class="grid g2" style="margin-bottom:18px">
+  <div class="card">
+    <div class="card-head"><div><h3>为什么不是“越大越好”？</h3><p class="hint">参数量、感受野与空间先验的权衡。</p></div></div>
+    <table>
+      <thead><tr><th>维度</th><th>MLP</th><th>CNN</th><th>U-Net</th></tr></thead>
+      <tbody>
+        <tr><td>局部连接</td><td>无</td><td>有</td><td>有</td></tr>
+        <tr><td>权重共享</td><td>无</td><td>有</td><td>有</td></tr>
+        <tr><td>多尺度特征</td><td>无</td><td>有（仅编码）</td><td>有（编码 + 解码）</td></tr>
+        <tr><td>高分辨率细节</td><td>仅靠全局向量</td><td>末端丢失</td><td>跳跃连接保留</td></tr>
+        <tr><td>参数量</td><td>29.51 M</td><td>1.17 M</td><td>7.85 M</td></tr>
+        <tr><td>输出分辨率</td><td>128×128</td><td>16×16 → 上采样</td><td>128×128</td></tr>
+      </tbody>
+    </table>
+    <div class="note" style="margin-top:14px">MLP 的参数量最大，但它没有“图像是二维的、相邻像素相关”的先验；CNN 有局部性但缺少解码细节；U-Net 在参数量适中的情况下同时具备多尺度语义与高分辨率细节。</div>
+  </div>
+  <div class="card">
+    <div class="card-head"><div><h3>统一训练配置</h3><p class="hint">控制变量：除模型结构外完全一致。</p></div></div>
+    <table>
+      <tbody>
+        <tr><th>输入</th><td>3×128×128（FLAIR, DWI, ADC），逐例归一化到 [0,1]</td></tr>
+        <tr><th>损失函数</th><td>0.5 × BCEWithLogits(pos_weight=5) + 0.5 × Soft Dice Loss</td></tr>
+        <tr><th>优化器</th><td>AdamW，lr=1e-3，weight decay=1e-4</td></tr>
+        <tr><th>学习率调度</th><td>CosineAnnealingLR，T_max=15</td></tr>
+        <tr><th>批大小 / 轮数</th><td>32 / 15 epochs</td></tr>
+        <tr><th>采样策略</th><td>WeightedRandomSampler：正切片 ×5，含脑负切片 ×1，空切片 ×0.2</td></tr>
+        <tr><th>数据增强</th><td>水平翻转、±10° 旋转、0.9–1.1 缩放、±10% 强度缩放</td></tr>
+        <tr><th>硬件</th><td>NVIDIA GeForce RTX 5070 Laptop GPU（8 GB），PyTorch 2.9.1 + CUDA 12.8</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-head"><div><h3>损失函数：为什么 BCE + Dice？</h3><p class="hint">病灶像素占比极低，单一损失容易偏向背景。</p></div></div>
+  <div class="grid g2">
+    <div>
+      <div class="formula">L = 0.5 · BCE(y, ŷ) + 0.5 · (1 − Dice)
+Dice = (2·TP + ε) / (2·TP + FP + FN + ε)</div>
+      <p class="hint" style="margin-top:10px">BCE 提供逐像素的稳定梯度；Dice 直接优化区域重叠，对类别不平衡不敏感。pos_weight=5 提高病灶像素的 BCE 权重，但仍需 Soft Dice 抑制“只召回、不精确”。</p>
+    </div>
+    <div class="note">
+      <b>为什么不用纯 Dice？</b><br>
+      当预测全为背景时，Dice 梯度可能消失；BCE 在训练早期提供更稳定的像素级监督。两者组合在本数据上比单一损失更稳。
+    </div>
+  </div>
+</div>
+{% endblock %}

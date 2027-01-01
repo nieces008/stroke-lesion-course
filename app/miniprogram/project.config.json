@@ -1,0 +1,10 @@
+{
+  "description": "NeuroSeg 脑卒中病灶分割小程序",
+  "packOptions": {"ignore": []},
+  "setting": {"urlCheck": false, "es6": true, "enhance": true, "postcss": true, "minified": true},
+  "compileType": "miniprogram",
+  "libVersion": "3.7.0",
+  "appid": "touristappid",
+  "projectname": "neuroseg-stroke-mini",
+  "condition": {}
+}

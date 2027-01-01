@@ -1,0 +1,38 @@
+<view class="wrap">
+  <view class="hero" style="padding:30rpx 28rpx">
+    <view class="kicker">REAL TEST CASES · REAL MODEL OUTPUTS</view>
+    <view class="title" style="font-size:36rpx">选择病例，查看分割</view>
+    <view class="desc">测试集病例，全部未参与训练。叠加图：绿色为专家标注轮廓，红色为模型预测区域。</view>
+  </view>
+
+  <view class="card">
+    <view class="row"><view class="h">测试病例</view><text class="tag">n={{cases.length}}</text></view>
+    <picker mode="selector" range="{{labels}}" value="{{caseIndex}}" bindchange="pick">
+      <view class="btn ghost" style="justify-content:flex-start;padding:0 22rpx">{{labels[caseIndex] || '加载中…'}}</view>
+    </picker>
+    <view class="h" style="margin-top:24rpx">模型</view>
+    <view style="display:flex;gap:12rpx;margin-top:8rpx">
+      <view class="btn" style="flex:1;background:{{model==='mlp'?'linear-gradient(135deg,#0E7C86,#16A3A8)':'#EEF5F8'}};color:{{model==='mlp'?'#fff':'#0B1F33'}}" bindtap="setModel" data-m="mlp">MLP</view>
+      <view class="btn" style="flex:1;background:{{model==='cnn'?'linear-gradient(135deg,#0E7C86,#16A3A8)':'#EEF5F8'}};color:{{model==='cnn'?'#fff':'#0B1F33'}}" bindtap="setModel" data-m="cnn">CNN</view>
+      <view class="btn" style="flex:1;background:{{model==='unet'?'linear-gradient(135deg,#0E7C86,#16A3A8)':'#EEF5F8'}};color:{{model==='unet'?'#fff':'#0B1F33'}}" bindtap="setModel" data-m="unet">U-Net</view>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="row"><view class="h">分割结果</view><text class="tag">{{model}} · 阈值 {{threshold}}</text></view>
+    <image wx:if="{{image}}" class="img" src="{{image}}" mode="widthFix"></image>
+    <view wx:else class="note">选择病例后自动推理…</view>
+    <view class="grid2" wx:if="{{metrics}}">
+      <view class="stat" style="width:calc(50% - 9rpx);box-shadow:none;background:#F8FBFD"><view class="label">Dice</view><view class="val">{{metrics.dice}}</view></view>
+      <view class="stat" style="width:calc(50% - 9rpx);box-shadow:none;background:#F8FBFD"><view class="label">IoU</view><view class="val">{{metrics.iou}}</view></view>
+      <view class="stat" style="width:calc(50% - 9rpx);box-shadow:none;background:#F8FBFD"><view class="label">Precision</view><view class="val">{{metrics.precision}}</view></view>
+      <view class="stat" style="width:calc(50% - 9rpx);box-shadow:none;background:#F8FBFD"><view class="label">Recall</view><view class="val">{{metrics.recall}}</view></view>
+    </view>
+    <view class="note" wx:if="{{metrics}}">该病例病灶体积 {{volume}} mL。不同模型使用各自的验证集阈值。</view>
+  </view>
+
+  <view class="card">
+    <view class="h">说明</view>
+    <view class="p">本页由 Flask 后端实时读取测试集概率图并渲染叠加图；网站版还支持切换病例后自动刷新。用于课程演示，不作为临床诊断依据。</view>
+  </view>
+</view>

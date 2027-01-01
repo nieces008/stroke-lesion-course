@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NeuroSeg · 脑卒中病灶自动分割与测量</title>
+  <meta name="description" content="基于 ISLES-2022 多中心 MRI 的脑卒中病灶自动分割：MLP、CNN、U-Net 三种方法的完整训练、评估与病例展示。">
+  <meta name="theme-color" content="#071827">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<div class="scroll-progress" id="scrollProgress"></div>
+
+<header class="site-header" id="siteHeader">
+  <a class="brand" href="#top" aria-label="NeuroSeg 首页">
+    <span class="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M4 13h3.2l1.8-4.6 3 9.2 2.4-6.4 1.4 1.8H20" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </span>
+    <span class="brand-text"><strong>NeuroSeg</strong><small>STROKE LESION AI</small></span>
+  </a>
+  <nav class="nav" id="primaryNav" aria-label="页面导航">
+    <a href="#overview">概览</a>
+    <a href="#dataset">数据集</a>
+    <a href="#methods">方法</a>
+    <a href="#results">结果</a>
+    <a href="#gallery">病例画廊</a>
+    <a href="#download">下载</a>
+  </nav>
+  <div class="header-actions">
+    <a class="header-cta" href="#download">获取资料</a>
+    <button class="nav-toggle" id="navToggle" aria-label="打开导航" aria-expanded="false">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+</header>
+
+<main id="top">
+
+  <section class="hero">
+    <div class="hero-grid-bg" aria-hidden="true"></div>
+    <div class="hero-inner">
+      <div class="hero-copy">
+        <div class="eyebrow"><span class="pulse-dot"></span>ISLES-2022 · 多中心多模态 MRI · 期末项目</div>
+        <h1>让脑卒中病灶，<br><span class="grad">从影像里被精确看见。</span></h1>
+        <p class="hero-lead">从 FLAIR、DWI、ADC 三种模态出发，在严格的患者级划分下训练 MLP、CNN 与 U-Net，并把训练过程、评价结果和每一个分割病例，放进一个可以反复查看的网站。</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#results">查看评价结果 <span aria-hidden="true">→</span></a>
+          <a class="btn btn-ghost" href="#gallery">浏览分割病例</a>
+        </div>
+        <div class="hero-stats" aria-label="项目关键数据">
+          <div><b>250</b><span>位患者病例</span></div>
+          <div><b>15,684</b><span>张轴位切片</span></div>
+          <div><b>3</b><span>种分割模型</span></div>
+          <div><b>0.620</b><span>最佳测试 Dice</span></div>
+        </div>
+      </div>
+
+      <div class="hero-visual" aria-label="病例 #0193 的分割对比">
+        <div class="case-window">
+          <div class="case-top">
+            <span class="case-id"><i></i> CASE #0193</span>
+            <span class="case-tag">MRI · 128×128</span>
+          </div>
+          <div class="case-image">
+            <img src="assets/img/gallery/sub-strokecase0193.png" alt="病例 #0193 的 FLAIR、专家标注、MLP、CNN 与 U-Net 分割结果对比" width="1200" height="259">
+          </div>
+          <div class="case-foot">
+            <span>病灶体积 11.6 mL</span>
+            <span class="legend"><i class="dot-teal"></i>预测区域 <i class="dot-line"></i>专家轮廓</span>
+          </div>
+        </div>
+        <div class="float-card float-a"><b>0.761</b><span>U-Net Dice</span></div>
+        <div class="scan-ring ring-a" aria-hidden="true"></div>
+        <div class="scan-ring ring-b" aria-hidden="true"></div>
+      </div>
+    </div>
+    <div class="hero-marquee" aria-hidden="true">
+      <div class="marquee-track">
+        <span>FLAIR</span><i></i><span>DWI</span><i></i><span>ADC</span><i></i><span>EXPERT MASK</span><i></i><span>MLP</span><i></i><span>CNN</span><i></i><span>U-NET</span><i></i><span>DICE</span><i></i><span>HD95</span><i></i>
+        <span>FLAIR</span><i></i><span>DWI</span><i></i><span>ADC</span><i></i><span>EXPERT MASK</span><i></i><span>MLP</span><i></i><span>CNN</span><i></i><span>U-NET</span><i></i><span>DICE</span><i></i><span>HD95</span><i></i>
+      </div>
+    </div>
+  </section>
+
+  <section class="trust-strip">
+    <div class="trust-item"><span class="trust-icon">7:1.5:1.5</span><div><b>严格患者级划分</b><small>175 / 37 / 38，无跨集泄漏</small></div></div>
+    <div class="trust-item"><span class="trust-icon">1×</span><div><b>测试集只评估一次</b><small>阈值与检查点只在验证集选择</small></div></div>
+    <div class="trust-item"><span class="trust-icon">15</span><div><b>统一训练轮数</b><small>三种模型相同损失与数据管线</small></div></div>
+    <div class="trust-item"><span class="trust-icon">CC BY 4.0</span><div><b>公开数据可追溯</b><small>ISLES-2022 多中心 MRI</small></div></div>
+  </section>
+
+  <section class="section" id="overview">
+    <div class="section-head">
+      <div class="section-label">01 — OVERVIEW</div>
+      <div>
+        <h2>从原始 MRI 到可比较的结论</h2>
+        <p>每一步中间产物都被保存：原始影像、预处理切片、患者级划分、检查点、逐病例指标与分割图。结果不是一张截图，而是一条能逐项复核的实验链路。</p>
+      </div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card reveal">
+        <span class="kpi-label">数据集病例</span>
+        <div class="kpi-value">250<small> 例</small></div>
+        <p>3 个缺血性卒中中心 · 3 种 MRI 序列</p>
+        <div class="kpi-bar"><i style="width:100%"></i></div>
+      </div>
+      <div class="kpi-card reveal">
+        <span class="kpi-label">轴位切片总数</span>
+        <div class="kpi-value">15,684</div>
+        <p>其中病灶阳性切片 4,822 张</p>
+        <div class="kpi-bar"><i style="width:30.7%;background:linear-gradient(90deg,#F2A541,#E8892B)"></i></div>
+      </div>
+      <div class="kpi-card reveal">
+        <span class="kpi-label">专家标注病灶体积</span>
+        <div class="kpi-value">6.7<small> mL 中位数</small></div>
+        <p>均值 23.4 mL · 范围 0–482.2 mL</p>
+        <div class="kpi-bar"><i style="width:67%;background:linear-gradient(90deg,#E45756,#B94141)"></i></div>
+      </div>
+      <div class="kpi-card reveal">
+        <span class="kpi-label">最佳模型测试 Dice</span>
+        <div class="kpi-value">0.620<small> ± 0.270</small></div>
+        <p>U-Net · 95% CI 0.533–0.702</p>
+        <div class="kpi-bar"><i style="width:62%;background:linear-gradient(90deg,#16A3A8,#5FD6D4)"></i></div>
+      </div>
+    </div>
+
+    <div class="overview-grid">
+      <div class="pipeline-card reveal">
+        <div class="card-caption"><span>处理管线</span><span class="mono">PIPELINE v1</span></div>
+        <img src="assets/img/figures/fig_pipeline.png" alt="数据获取与预处理流程图" loading="lazy" width="1200" height="526">
+      </div>
+      <div class="overview-notes reveal">
+        <div class="note-item">
+          <span class="note-num">01</span>
+          <div><h3>统一到 mask 参考网格</h3><p>FLAIR 与 DWI/ADC 原生分辨率不同。所有模态以专家 mask 为参考线性/最近邻重采样到 2 mm 网格，而不是把 2 mm 的 DWI/ADC 人为上采样到高分辨率 FLAIR。</p></div>
+        </div>
+        <div class="note-item">
+          <span class="note-num">02</span>
+          <div><h3>逐例 1%–99% 分位归一化</h3><p>每例独立裁剪并缩放到 [0,1]，背景保持 0，避免不同中心、不同扫描仪之间的强度漂移。</p></div>
+        </div>
+        <div class="note-item">
+          <span class="note-num">03</span>
+          <div><h3>按病灶体积分层划分患者</h3><p>7.0 : 1.5 : 1.5，同一患者的所有切片只落在一个集合；测试集不参与阈值、检查点或模型选择。</p></div>
+        </div>
+        <div class="note-item">
+          <span class="note-num">04</span>
+          <div><h3>把评价协议写死</h3><p>Dice、IoU、Pixel Accuracy、Precision、Recall 统一口径；95% bootstrap CI、配对 Wilcoxon 检验与病灶体积分层一起报告。</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-alt" id="dataset">
+    <div class="section-head">
+      <div class="section-label">02 — DATASET</div>
+      <div>
+        <h2>250 例，3 种模态，一个患者级划分</h2>
+        <p>数据来自 ISLES-2022 多中心缺血性卒中数据集。病例数不是论文里的装饰数字——它直接决定了验证集和测试集各自只有 37 与 38 例，也让置信区间必须被认真对待。</p>
+      </div>
+    </div>
+
+    <div class="dataset-layout">
+      <div class="dataset-figure reveal">
+        <img src="assets/img/figures/fig_dataset_stats.png" alt="病灶体积分布与患者级数据划分统计" loading="lazy" width="1200" height="437">
+      </div>
+      <div class="dataset-facts reveal">
+        <div class="fact"><span>病例数</span><b>250</b><small>3 个中心 · 3 种 MRI 序列</small></div>
+        <div class="fact"><span>轴位切片</span><b>15,684</b><small>128 × 128 · 三通道输入</small></div>
+        <div class="fact"><span>阳性切片</span><b>4,822</b><small>占全部切片 30.7%</small></div>
+        <div class="fact"><span>划分比例</span><b>175 / 37 / 38</b><small>训练 / 验证 / 测试</small></div>
+        <div class="fact"><span>病灶体积</span><b>6.7 mL</b><small>中位数 · 均值 23.4 mL</small></div>
+      </div>
+    </div>
+
+    <div class="callout reveal">
+      <div class="callout-mark">!</div>
+      <div><b>为什么不做随机切片划分？</b><p>同一患者的相邻切片高度相似。若按切片随机划分，测试集会出现训练集中同一患者的“近邻”，指标会虚高。本项目所有划分都以患者为单位，并在同一患者内保持体积分位分布。</p></div>
+    </div>
+  </section>
+
+  <section class="section" id="methods">
+    <div class="section-head">
+      <div class="section-label">03 — METHODS</div>
+      <div>
+        <h2>三种方法，同一套评价协议</h2>
+        <p>MLP、CNN 与 U-Net 使用相同的输入、损失函数、训练轮数和评价代码。差异只来自模型结构本身，这样比较才有意义。</p>
+      </div>
+    </div>
+
+    <div class="method-grid">
+      <article class="method-card reveal">
+        <div class="method-top"><span class="model-dot coral"></span><h3>MLP</h3><span class="chip">29.51 M 参数</span></div>
+        <div class="method-figure"><img src="assets/img/figures/fig_arch_mlp.png" alt="MLP 基线结构" loading="lazy" width="1200" height="600"></div>
+        <p>将 3×128×128 展平后做逐像素分类。参数量最大、缺少空间归纳偏置，适合作为“最朴素基线”——它的失败方式本身很有信息量。</p>
+        <div class="method-tags"><span>基线</span><span>逐像素</span><span>无卷积</span></div>
+      </article>
+      <article class="method-card reveal">
+        <div class="method-top"><span class="model-dot orange"></span><h3>CNN</h3><span class="chip">1.17 M 参数</span></div>
+        <div class="method-figure"><img src="assets/img/figures/fig_arch_cnn.png" alt="CNN 结构" loading="lazy" width="1200" height="600"></div>
+        <p>轻量卷积编码-解码网络，用局部纹理与边缘响应捕捉病灶。参数只有 MLP 的 4%，却把测试 Dice 从 0.221 提升到 0.574。</p>
+        <div class="method-tags"><span>轻量</span><span>局部纹理</span><span>高性价比</span></div>
+      </article>
+      <article class="method-card method-best reveal">
+        <div class="method-top"><span class="model-dot teal"></span><h3>U-Net</h3><span class="chip">7.85 M 参数</span></div>
+        <div class="method-figure"><img src="assets/img/figures/fig_arch_unet.png" alt="U-Net 编码器-解码器结构" loading="lazy" width="1200" height="600"></div>
+        <p>4 次下采样 / 4 次上采样，配合跳跃连接把高分辨率纹理直接送到对应解码层。全局语境与边界细节兼顾，测试 Dice 达到 0.620。</p>
+        <div class="method-tags"><span>最佳</span><span>跳跃连接</span><span>边界细节</span></div>
+      </article>
+    </div>
+
+    <div class="formula-card reveal">
+      <div>
+        <span class="formula-label">评价主指标</span>
+        <div class="formula">Dice = 2 × |P ∩ G| / (|P| + |G|)</div>
+        <p>P 为模型预测的病灶像素集合，G 为专家标注。Dice 对病灶大小不敏感，适合小病灶占比高的脑卒中分割；同时报告 Precision 与 Recall，区分“多报”和“漏报”。</p>
+      </div>
+      <div class="formula-side">
+        <div><b>0.620</b><span>U-Net Dice</span></div>
+        <div><b>0.744</b><span>U-Net Recall</span></div>
+        <div><b>0.590</b><span>U-Net Precision</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-dark" id="results">
+    <div class="section-head section-head-dark">
+      <div class="section-label">04 — RESULTS</div>
+      <div>
+        <h2>数字、置信区间与失败病例</h2>
+        <p>测试集 38 例，全部指标按病例计算后取均值 ± 标准差。U-Net 在 Dice 上比 CNN 高 0.047，配对比较 30 胜 1 平 7 负（Wilcoxon p = 0.00013）。</p>
+      </div>
+    </div>
+
+    <div class="result-card reveal">
+      <div class="result-card-head">
+        <div><span class="mono">TEST SET · n = 38</span><h3>三种方法的分割性能</h3></div>
+        <span class="tag-green">测试集仅评估一次</span>
+      </div>
+      <div class="table-wrap">
+        <table class="metrics-table">
+          <thead><tr><th>方法</th><th>参数量</th><th>Dice ↑</th><th>IoU ↑</th><th>Precision ↑</th><th>Recall ↑</th></tr></thead>
+          <tbody>
+            <tr><td><span class="model-dot coral"></span><b>MLP</b></td><td class="num">29.51 M</td><td class="num">0.221 ± 0.231</td><td class="num">0.145 ± 0.164</td><td class="num">0.194 ± 0.224</td><td class="num">0.333 ± 0.287</td></tr>
+            <tr><td><span class="model-dot orange"></span><b>CNN</b></td><td class="num">1.17 M</td><td class="num">0.574 ± 0.246</td><td class="num">0.439 ± 0.223</td><td class="num">0.543 ± 0.270</td><td class="num">0.662 ± 0.220</td></tr>
+            <tr class="best-row"><td><span class="model-dot teal"></span><b>U-Net</b> <span class="best-badge">BEST</span></td><td class="num">7.85 M</td><td class="num"><b>0.620 ± 0.270</b></td><td class="num"><b>0.498 ± 0.256</b></td><td class="num"><b>0.590 ± 0.299</b></td><td class="num"><b>0.744 ± 0.230</b></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="table-note">Dice / IoU 为主指标；Pixel Accuracy 容易受大量背景像素主导，单独查看会高估模型，因此不作为主要结论依据。</p>
+    </div>
+
+    <div class="result-grid">
+      <div class="chart-card reveal">
+        <div class="chart-tabs" role="tablist" aria-label="结果图表">
+          <button class="chart-tab active" data-tab="metrics" role="tab" aria-selected="true">核心指标</button>
+          <button class="chart-tab" data-tab="thresholds" role="tab" aria-selected="false">阈值分析</button>
+          <button class="chart-tab" data-tab="curves" role="tab" aria-selected="false">训练曲线</button>
+          <button class="chart-tab" data-tab="efficiency" role="tab" aria-selected="false">效率对比</button>
+          <button class="chart-tab" data-tab="error" role="tab" aria-selected="false">误差分析</button>
+        </div>
+        <div class="chart-panels">
+          <div class="chart-panel active" data-panel="metrics"><img src="assets/img/figures/fig_metrics_bar.png" alt="三种方法在测试集上的分割指标柱状图" loading="lazy"></div>
+          <div class="chart-panel" data-panel="thresholds"><img src="assets/img/figures/fig_thresholds.png" alt="不同概率阈值下的 Dice 与 Precision/Recall 变化" loading="lazy"></div>
+          <div class="chart-panel" data-panel="curves"><img src="assets/img/figures/fig_training_curves.png" alt="训练损失与验证 Dice 曲线" loading="lazy"></div>
+          <div class="chart-panel" data-panel="efficiency"><img src="assets/img/figures/fig_efficiency.png" alt="参数量、训练时间与 Dice 的对比" loading="lazy"></div>
+          <div class="chart-panel" data-panel="error"><img src="assets/img/figures/fig_error_analysis.png" alt="按病灶体积分层的误差分析" loading="lazy"></div>
+        </div>
+        <p class="chart-caption" id="chartCaption">测试集上三种方法的 Dice、IoU、Precision 与 Recall，误差棒为病例级标准差。</p>
+      </div>
+
+      <div class="insight-stack">
+        <div class="insight-card reveal">
+          <span class="insight-kicker">配对比较</span>
+          <b>U-Net vs CNN</b>
+          <div class="insight-big">+0.047 <small>Dice</small></div>
+          <p>95% CI 0.024–0.068 · 30 胜 1 平 7 负 · p = 0.00013</p>
+        </div>
+        <div class="insight-card reveal">
+          <span class="insight-kicker">模型效率</span>
+          <b>参数量不是全部</b>
+          <p>MLP 有 29.51 M 参数却只得到 0.221 Dice；CNN 仅 1.17 M 参数达到 0.574。结构先验比堆参数更重要。</p>
+        </div>
+        <div class="insight-card insight-warn reveal">
+          <span class="insight-kicker">误差提示</span>
+          <b>小病灶仍然困难</b>
+          <p>病例级标准差接近均值，说明模型在不同病灶大小之间差异很大。小病灶的漏报和边界模糊，是当前结果最明显的短板。</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="qualitative-card reveal">
+      <div class="card-caption"><span>测试集定性对比</span><span class="mono">GREEN = EXPERT · COLOR = PREDICTION</span></div>
+      <img src="assets/img/figures/fig_qualitative.png" alt="测试集三个病例的 FLAIR、专家标注与三种模型预测对比" loading="lazy" width="1200" height="749">
+    </div>
+  </section>
+
+  <section class="section" id="gallery">
+    <div class="section-head">
+      <div class="section-label">05 — GALLERY</div>
+      <div>
+        <h2>每个病例，都能被单独检查</h2>
+        <p>下面 12 个测试病例按病灶体积从小到大排列。每一行都是同一张 FLAIR 切片：专家标注、MLP、CNN 与 U-Net 的预测区域被叠加在同一空间里，便于直接比较。</p>
+      </div>
+    </div>
+
+    <div class="gallery-toolbar">
+      <div class="filter-group" role="group" aria-label="按病灶大小筛选">
+        <button class="filter-btn active" data-filter="all">全部</button>
+        <button class="filter-btn" data-filter="small">小病灶</button>
+        <button class="filter-btn" data-filter="medium">中等病灶</button>
+        <button class="filter-btn" data-filter="large">大病灶</button>
+      </div>
+      <span class="toolbar-hint">点击图片放大 · Esc 关闭</span>
+    </div>
+
+    <div class="gallery-grid" id="galleryGrid">
+      <figure class="g-card reveal" data-size="small" data-case="#0035" data-volume="0.1 mL" data-dice="MLP 0.000 · CNN 0.224 · U-Net 0.124">
+        <div class="g-img"><img src="assets/img/gallery/sub-strokecase0035.png" alt="病例 #0035 分割对比" loading="lazy"></div>
+        <figcaption><div><b>病例 #0035</b><span class="size-pill small">小病灶 · 0.1 mL</span></div><div class="g-dice"><span>0.224</span><i>CNN</i><span>0.124</span><i>U-Net</i></div></figcaption>
+      </figure>
+      <figure class="g-card reveal" data-size="small" data-case="#0030" data-volume="0.5 mL" data-dice="MLP 0.000 · CNN 0.110 · U-Net 0.194">
+        <div class="g-img"><img src="assets/img/gallery/sub-strokecase0030.png" alt="病例 #0030 分割对比" loading="lazy"></div>
+        <figcaption><div><b>病例 #0030</b><span class="size-pill small">小病灶 · 0.5 mL</span></div><div class="g-dice"><span>0.110</span><i>CNN</i><span>0.194</span><i>U-Net</i></div></figcaption>
+      </figure>
+      <figure class="g-card reveal" data-size="small" data-case="#0135" data-volume="1.5 mL" data-dice="MLP 0.054 · CNN 0.342 · U-Net 0.475">
+        <div class="g-img"><img src="assets/img/gallery/sub-strokecase0135.png" alt="病例 #0135 分割对比" loading="lazy"></div>
+        <figcaption><div><b>病例 #0135</b><span class="size-pill small">小病灶 · 1.5 mL</span></div><div class="g-dice"><span>0.342</span><i>CNN</i><span>0.475</span><i>U-Net</i></div></figcaption>
+      </figure>
+      <figure class="g-card reveal" data-size="small" data-case="#0137" data-volume="2.3 mL" data-dice="MLP 0.067 · CNN 0.414 · U-Net 0.489">
+        <div class="g-img"><img src="assets/img/gallery/sub-strokecase0137.png" alt="病例 #0137 分割对比" loading="lazy"></div>
+        <figcaption><div><b>病例 #0137</b><span class="size-pill small">小病灶 · 2.3 mL</span></div><div class="g-dice"><span>0.414</span><i>CNN</i><span>0.489</span><i>U-Net</i></div></figcaption>
+      </figure>
+      <figure class="g-card reveal" data-size="medium" data-case="#0183" data-volume="5.2 mL" data-dice="MLP 0.012 · CNN 0.580 · U-Net 0.739">
+        <div class="g-img"><img src="assets/img/gallery/sub-strokecase0183.png" alt="病例 #0183 分割对比" loading="lazy"></div>
+        <figcaption><div><b>病例 #0183</b><span class="size-pill medium">中等病灶 · 5.2 mL</span></div><div class="g-dice"><span>0.580</span><i>CNN</i><span>0.739</span><i>U-Net</i></div></figcaption>
+      </figure>
+      <figure class="g-card reveal" data-size="medium" data-case="#0172" data-volume="5.8 mL" data-dice="MLP 0.118 · CNN 0.395 · U-Net 0.441">
+        <div class="g-img"><img src="assets/img/gallery/sub-strokecase0172.png" alt="病例 #0172 分割对比" loading="lazy"></div>
+        <figcaption><div><b>病例 #0172</b><span class="size-pill medium">中等病灶 · 5.8 mL</span></div><div class="g-dice"><span>0.395</span><i>CNN</i><span>0.441</span><i>U-Net</i></div></figcaption>
+      </figure>
+      <figure class="g-card reveal" data-size="medium" data-case="#0193" data-volume="11.6 mL" data-dice="MLP 0.289 · CNN 0.740 · U-Net 0.761">
+        <div class="g-img"><img src="assets/img/gallery/sub-strokecase0193.png" alt="病例 #0193 分割对比" loading="lazy"></div>
+        <figcaption><div><b>病例 #0193</b><span class="size-pill medium">中等病灶 · 11.6 mL</span></div><div class="g-dice"><span>0.740</span><i>CNN</i><span>0.761</span><i>U-Net</i></div></figcaption>
+      </figure>
+      <figure class="g-card reveal" data-size="medium" data-case="#0196" data-volume="13.5 mL" data-dice="MLP 0.252 · CNN 0.800 · U-Net 0.829">
+        <div class="g-img"><img src="assets/img/gallery/sub-strokecase0196.png" alt="病例 #0196 分割对比" loading="lazy"></div>
+        <figcaption><div><b>病例 #0196</b><span class="size-pill medium">中等病灶 · 13.5 mL</span></div><div class="g-dice"><span>0.800</span><i>CNN</i><span>0.829</span><i>U-Net</i></div></figcaption>
+      </figure>
+      <figure class="g-card reveal" data-size="medium" data-case="#0239" data-volume="16.9 mL" data-dice="MLP 0.026 · CNN 0.672 · U-Net 0.783">
+        <div class="g-img"><img src="assets/img/gallery/sub-strokecase0239.png" alt="病例 #0239 分割对比" loading="lazy"></div>
+        <figcaption><div><b>病例 #0239</b><span class="size-pill medium">中等病灶 · 16.9 mL</span></div><div class="g-dice"><span>0.672</span><i>CNN</i><span>0.783</span><i>U-Net</i></div></figcaption>
+      </figure>
+      <figure class="g-card reveal" data-size="large" data-case="#0043" data-volume="30.7 mL" data-dice="MLP 0.464 · CNN 0.749 · U-Net 0.848">
+        <div class="g-img"><img src="assets/img/gallery/sub-strokecase0043.png" alt="病例 #0043 分割对比" loading="lazy"></div>
+        <figcaption><div><b>病例 #0043</b><span class="size-pill large">大病灶 · 30.7 mL</span></div><div class="g-dice"><span>0.749</span><i>CNN</i><span>0.848</span><i>U-Net</i></div></figcaption>
+      </figure>
+      <figure class="g-card reveal" data-size="large" data-case="#0211" data-volume="60.0 mL" data-dice="MLP 0.419 · CNN 0.779 · U-Net 0.855">
+        <div class="g-img"><img src="assets/img/gallery/sub-strokecase0211.png" alt="病例 #0211 分割对比" loading="lazy"></div>
+        <figcaption><div><b>病例 #0211</b><span class="size-pill large">大病灶 · 60.0 mL</span></div><div class="g-dice"><span>0.779</span><i>CNN</i><span>0.855</span><i>U-Net</i></div></figcaption>
+      </figure>
+      <figure class="g-card reveal" data-size="large" data-case="#0230" data-volume="107.7 mL" data-dice="MLP 0.658 · CNN 0.840 · U-Net 0.877">
+        <div class="g-img"><img src="assets/img/gallery/sub-strokecase0230.png" alt="病例 #0230 分割对比" loading="lazy"></div>
+        <figcaption><div><b>病例 #0230</b><span class="size-pill large">大病灶 · 107.7 mL</span></div><div class="g-dice"><span>0.840</span><i>CNN</i><span>0.877</span><i>U-Net</i></div></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="section section-alt" id="download">
+    <div class="section-head">
+      <div class="section-label">06 — DOWNLOAD</div>
+      <div>
+        <h2>把结果带走，或者在本机复现</h2>
+        <p>这个网站展示的是预计算好的测试结果与病例图。若要在本机运行 Flask 网站和小程序，需要按 README 准备 Python 环境与 ISLES-2022 预处理数据。</p>
+      </div>
+    </div>
+
+    <div class="download-grid">
+      <div class="download-panel reveal">
+        <span class="panel-kicker">DELIVERABLES</span>
+        <h3>汇报与源码资料</h3>
+        <a class="download-item" href="assets/downloads/脑卒中病灶分割_期末汇报.pptx" download>
+          <span class="download-icon">PPT</span>
+          <span class="download-text"><b>期末汇报 PPT</b><small>脑卒中病灶分割_期末汇报.pptx · 2.2 MB</small></span>
+          <span class="download-arrow">↓</span>
+        </a>
+        <a class="download-item" href="assets/downloads/微信小程序源码.zip" download>
+          <span class="download-icon">WX</span>
+          <span class="download-text"><b>微信小程序源码</b><small>微信小程序源码.zip · 10 KB</small></span>
+          <span class="download-arrow">↓</span>
+        </a>
+        <p class="download-note">小程序解压后用微信开发者工具打开 app.json 所在目录；接口地址在 utils/api.js 中修改。</p>
+      </div>
+
+      <div class="run-panel reveal">
+        <div class="run-head"><span class="panel-kicker">LOCAL RUN</span><button class="copy-btn" id="copyCode" type="button">复制命令</button></div>
+        <pre class="code-block" id="runCode"><span class="c"># 1. 安装除 PyTorch 外的依赖</span>
+py -3.14 -m pip install -r requirements.txt
+
+<span class="c"># 2. 若本机没有 CUDA 12.8 版 PyTorch</span>
+py -3.14 -m pip install torch==2.9.1 --index-url https://download.pytorch.org/whl/cu128
+
+<span class="c"># 3. 启动 Flask 网站</span>
+py -3.14 app\app.py
+
+<span class="c"># 打开 http://127.0.0.1:5000</span></pre>
+        <p class="run-note">静态网站只展示预计算结果；在线切换模型与阈值需要本地 Flask 服务和预处理后的 .npz 数据。</p>
+      </div>
+    </div>
+
+    <div class="disclaimer reveal">
+      <b>使用声明</b>
+      <p>本项目仅用于课程学习与研究展示，不是医疗器械，不能用于临床诊断。数据来自 ISLES-2022（CC BY 4.0）。网站中的病例影像与分割结果仅用于方法展示，不构成任何医疗建议。</p>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-brand"><span class="brand-mark small"><svg viewBox="0 0 24 24" fill="none"><path d="M4 13h3.2l1.8-4.6 3 9.2 2.4-6.4 1.4 1.8H20" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div><b>NeuroSeg</b><span>脑卒中病灶自动分割与测量</span></div></div>
+    <div class="footer-meta"><span>ISLES-2022 · MLP / CNN / U-Net</span><span>人工智能与计算科学 A · 题目三（拓展题）</span></div>
+  </div>
+</footer>
+
+<div class="lightbox" id="lightbox" aria-hidden="true">
+  <button class="lightbox-close" id="lightboxClose" aria-label="关闭">×</button>
+  <figure>
+    <img id="lightboxImg" src="" alt="">
+    <figcaption id="lightboxCaption"></figcaption>
+  </figure>
+</div>
+
+<script src="assets/js/main.js"></script>
+</body>
+</html>

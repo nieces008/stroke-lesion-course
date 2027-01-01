@@ -1,0 +1,30 @@
+{
+  "pages": [
+    "pages/index/index",
+    "pages/dataset/dataset",
+    "pages/models/models",
+    "pages/results/results",
+    "pages/demo/demo"
+  ],
+  "window": {
+    "navigationBarTitleText": "NeuroSeg · 脑卒中病灶分割",
+    "navigationBarBackgroundColor": "#0B1F33",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#F4F7FB"
+  },
+  "tabBar": {
+    "color": "#7B8FA3",
+    "selectedColor": "#0E7C86",
+    "backgroundColor": "#FFFFFF",
+    "borderStyle": "white",
+    "list": [
+      {"pagePath": "pages/index/index", "text": "总览"},
+      {"pagePath": "pages/dataset/dataset", "text": "数据集"},
+      {"pagePath": "pages/models/models", "text": "模型"},
+      {"pagePath": "pages/results/results", "text": "结果"},
+      {"pagePath": "pages/demo/demo", "text": "体验"}
+    ]
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json"
+}

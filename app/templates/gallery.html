@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}分割展示{% endblock %}
+{% block crumb %}分割展示 Gallery{% endblock %}
+{% block content %}
+<h1>分割结果画廊</h1>
+<p class="page-sub">从测试集中挑选 12 例，覆盖不同病灶体积与难度。每张图依次为：FLAIR、专家标注（绿色）、MLP（红色）、CNN（橙色）、U-Net（青色）。叠加图中轮廓为专家标注，填充为模型预测。</p>
+
+<div class="card" style="margin-bottom:18px;display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+  <span class="hint" style="margin-right:6px">筛选：</span>
+  <button class="btn" data-filter="all" onclick="filterGallery('all',this)">全部</button>
+  <button class="btn" data-filter="small" onclick="filterGallery('small',this)">小病灶 &lt; 5 mL</button>
+  <button class="btn" data-filter="medium" onclick="filterGallery('medium',this)">中等 5–20 mL</button>
+  <button class="btn" data-filter="large" onclick="filterGallery('large',this)">大病灶 &gt; 20 mL</button>
+</div>
+
+<div class="gallery" id="gallery">
+{% for g in gallery %}
+<div class="g-item" data-size="{{ g.size }}" onclick="openLightbox('{{ g.image }}')">
+  <img src="{{ g.image }}" alt="{{ g.case_id }}">
+  <div class="g-meta">
+    <div><b>{{ g.case_id.replace("sub-strokecase","病例 #") }}</b><br>{{ "%.1f"|format(g.volume) }} mL · {{ g.size_label }}</div>
+    <div style="text-align:right"><span class="tag green">U-Net {{ "%.3f"|format(g.unet_dice) }}</span><br><span style="font-size:10px">CNN {{ "%.3f"|format(g.cnn_dice) }} · MLP {{ "%.3f"|format(g.mlp_dice) }}</span></div>
+  </div>
+</div>
+{% endfor %}
+</div>
+
+<div class="lightbox" id="lightbox" onclick="closeLightbox(event)">
+  <button onclick="closeLightbox(event, true)">×</button>
+  <img id="lightbox-img" src="" alt="">
+</div>
+
+<div class="card" style="margin-top:18px">
+  <div class="card-head"><div><h3>如何读这张图？</h3></div></div>
+  <div class="grid g3">
+    <div class="note"><b>绿色轮廓：</b>专家标注的病灶边界。</div>
+    <div class="note"><b>彩色填充：</b>模型预测的病灶区域；填充落在绿色轮廓内表示正确，越界表示假阳性，漏掉表示假阴性。</div>
+    <div class="note"><b>为什么选这些病例：</b>按测试集预测结果与病灶体积覆盖“小、中、大”三类，避免只展示成功案例。</div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+function openLightbox(src){document.getElementById('lightbox-img').src=src;document.getElementById('lightbox').classList.add('on');}
+function closeLightbox(e, force){if(force||e.target.id==='lightbox'){document.getElementById('lightbox').classList.remove('on');}}
+function filterGallery(size, btn){
+  document.querySelectorAll('[data-filter]').forEach(b=>b.classList.remove('btn-primary'));
+  btn.classList.add('btn-primary');
+  document.querySelectorAll('.g-item').forEach(el=>{el.style.display=(size==='all'||el.dataset.size===size)?'block':'none';});
+}
+</script>
+{% endblock %}

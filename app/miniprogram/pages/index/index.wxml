@@ -1,0 +1,39 @@
+<view class="wrap">
+  <view class="hero">
+    <view class="kicker">STROKE LESION AI · ISLES-2022</view>
+    <view class="title">脑卒中病灶<br>自动分割与测量</view>
+    <view class="desc">FLAIR、DWI、ADC 三模态输入，患者级严格划分，MLP / CNN / U-Net 三种方法统一训练与评价。</view>
+    <view class="chips"><text class="chip">250 例</text><text class="chip">15,684 切片</text><text class="chip">7.0 : 1.5 : 1.5</text></view>
+  </view>
+
+  <view class="grid2">
+    <view class="stat"><view class="label">病例数</view><view class="val">{{stats.n_cases}}</view><view class="sub">3 个卒中中心</view></view>
+    <view class="stat"><view class="label">轴位切片</view><view class="val">{{stats.total_slices}}</view><view class="sub">正切片 {{stats.positive_slices}}</view></view>
+    <view class="stat"><view class="label">平均病灶体积</view><view class="val">{{stats.meanVol}}<text style="font-size:22rpx"> mL</text></view><view class="sub">中位数 {{stats.medianVol}} mL</view></view>
+    <view class="stat"><view class="label">最佳测试 Dice</view><view class="val">{{bestData.dice}}</view><view class="sub">{{best}} · 阈值 {{bestData.thr}}</view></view>
+  </view>
+
+  <view class="card">
+    <view class="row"><view class="h">三种方法 · 同一评价协议</view><text class="tag">TEST n={{split.test}}</text></view>
+    <view class="table">
+      <view class="tr" wx:for="{{['mlp','cnn','unet']}}" wx:key="*this">
+        <view style="width:22%"><text style="font-weight:800">{{item}}</text></view>
+        <view style="flex:1;text-align:right;font-size:21rpx;color:#6B7C93">{{models[item].paramsM}} 参数</view>
+        <view style="width:28%;text-align:right"><text style="font-weight:800;color:#0E7C86">{{models[item].dice}}</text></view>
+      </view>
+    </view>
+    <view class="note">Dice 为 38 例测试集的病例级均值；阈值与检查点均在验证集确定，测试集不参与调参。</view>
+  </view>
+
+  <view class="card">
+    <view class="h">完整实验流程</view>
+    <view class="p">NIfTI 读取 → 统一 mask 网格 → 逐例 1%–99% 归一化 → 128×128 切片 → 患者级划分 → 数据增强 → 三模型训练 → 指标评价 → 可视化展示。</view>
+    <view class="btn" bindtap="go" data-url="/pages/dataset/dataset">查看数据集与预处理</view>
+  </view>
+
+  <view class="card">
+    <view class="h">分割结果画廊</view>
+    <view class="p">在“结果”页查看不同病灶大小病例的 FLAIR、专家标注与三个模型预测的并排对比。</view>
+    <view class="btn ghost" bindtap="go" data-url="/pages/results/results">查看评价与画廊</view>
+  </view>
+</view>

@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block title %}性能评估{% endblock %}
+{% block crumb %}性能评估 Metrics{% endblock %}
+{% block content %}
+<h1>分割性能评价与误差分析</h1>
+<p class="page-sub">测试集 38 例（37 例有病灶、1 例无病灶）完全留出。每个模型在验证集上选择检查点与阈值，之后只在测试集上评估一次；报告病例级均值 ± 标准差、95% bootstrap 置信区间与按体积分层的误差。</p>
+
+<div class="grid g4" style="margin-bottom:18px">
+  <div class="card kpi"><div class="label">最佳模型</div><div class="value" style="font-size:23px">{{ display[best_model] }}</div><div class="meta">验证集选择：{{ best_metrics.checkpoint }} checkpoint</div></div>
+  <div class="card kpi"><div class="label">测试集 Dice</div><div class="value">{{ "%.3f"|format(best_metrics.test.dice.mean) }}<small> ± {{ "%.3f"|format(best_metrics.test.dice.std) }}</small></div><div class="meta">95% CI {{ "%.3f"|format(best_metrics.test_dice_ci95[0]) }}–{{ "%.3f"|format(best_metrics.test_dice_ci95[1]) }}</div></div>
+  <div class="card kpi"><div class="label">阈值</div><div class="value">{{ "%.2f"|format(best_metrics.threshold) }}</div><div class="meta">由验证集 0.10–0.90 网格搜索确定</div></div>
+  <div class="card kpi"><div class="label">微平均 Dice</div><div class="value">{{ "%.3f"|format(best_metrics.test_micro.dice) }}</div><div class="meta">汇总所有测试体素后计算</div></div>
+</div>
+
+<div class="card" style="margin-bottom:18px">
+  <div class="card-head">
+    <div><h3>主要结果：病例级均值 ± 标准差</h3><p class="hint">病例内先累计 TP/FP/FN/TN 再计算指标，最后对 38 例取均值；这避免“小病灶切片多”带来的权重偏差。</p></div>
+    <span class="tag">TEST n=38</span>
+  </div>
+  <table>
+    <thead><tr><th>方法</th><th>检查点</th><th>阈值</th><th>Dice ↑</th><th>IoU ↑</th><th>Pixel Acc ↑</th><th>Precision ↑</th><th>Recall ↑</th><th>参数量</th></tr></thead>
+    <tbody>
+    {% for name in ["mlp","cnn","unet"] %}
+    {% set m = metrics[name] %}
+    <tr class="{{ 'best' if name == best_model else '' }}">
+      <td><b>{{ display[name] }}</b>{% if name == best_model %} <span class="tag green">最佳</span>{% endif %}</td>
+      <td>{{ m.checkpoint }} (ep {{ m.best_epoch }})</td>
+      <td class="num">{{ "%.2f"|format(m.threshold) }}</td>
+      <td class="num"><b>{{ "%.3f"|format(m.test.dice.mean) }}</b> ± {{ "%.3f"|format(m.test.dice.std) }}</td>
+      <td class="num">{{ "%.3f"|format(m.test.iou.mean) }} ± {{ "%.3f"|format(m.test.iou.std) }}</td>
+      <td class="num">{{ "%.4f"|format(m.test.pixel_acc.mean) }} ± {{ "%.4f"|format(m.test.pixel_acc.std) }}</td>
+      <td class="num">{{ "%.3f"|format(m.test.precision.mean) }} ± {{ "%.3f"|format(m.test.precision.std) }}</td>
+      <td class="num">{{ "%.3f"|format(m.test.recall.mean) }} ± {{ "%.3f"|format(m.test.recall.std) }}</td>
+      <td class="num">{{ "%.2f"|format(m.params/1000000) }} M</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <div class="note" style="margin-top:14px"><b>Pixel Accuracy 的解读：</b>测试集中位病灶体积约 7.6 mL，而整幅脑组织像素数远大于病灶像素数，因此即使 Dice 只有 0.3–0.6，Pixel Accuracy 仍可高于 0.995。该指标在本任务中区分度很低，不能作为唯一依据。</div>
+</div>
+
+<div class="grid g2" style="margin-bottom:18px">
+  <div class="card">
+    <div class="card-head"><div><h3>指标对比</h3><p class="hint">误差棒为病例级标准差；Dice 与 IoU 是主要指标。</p></div></div>
+    <div class="figure-wrap"><img class="figure" src="/figures/fig_metrics_bar.png" alt="metrics bar"></div>
+  </div>
+  <div class="card">
+    <div class="card-head"><div><h3>阈值选择</h3><p class="hint">验证集上 Dice 随阈值变化；选择峰值阈值，锁定后在测试集上不再改动。</p></div></div>
+    <div class="figure-wrap"><img class="figure" src="/figures/fig_thresholds.png" alt="threshold curves"></div>
+  </div>
+</div>
+
+<div class="grid g2" style="margin-bottom:18px">
+  <div class="card">
+    <div class="card-head"><div><h3>按病灶体积分层的误差</h3><p class="hint">小病灶通常更难：体积越小，Dice 方差越大、越容易被漏检或过分割。</p></div></div>
+    <div class="figure-wrap"><img class="figure" src="/figures/fig_error_analysis.png" alt="error analysis"></div>
+  </div>
+  <div class="card">
+    <div class="card-head"><div><h3>效率与参数</h3><p class="hint">参数量、训练时间与测试 Dice 的权衡；U-Net 在中等参数量下取得最高精度。</p></div></div>
+    <div class="figure-wrap"><img class="figure" src="/figures/fig_efficiency.png" alt="efficiency"></div>
+  </div>
+</div>
+
+<div class="grid g2" style="margin-bottom:18px">
+  <div class="card">
+    <div class="card-head"><div><h3>配对比较（测试集 38 例）</h3><p class="hint">同一批病例上的 Dice 差值；bootstrap 95% CI 与 Wilcoxon 符号秩检验。</p></div></div>
+    <table>
+      <thead><tr><th>比较</th><th>均值差</th><th>95% CI</th><th>胜 / 平 / 负</th><th>Wilcoxon p</th></tr></thead>
+      <tbody>
+      {% for c in comparisons %}
+      <tr>
+        <td><b>{{ c.a|upper }} − {{ c.b|upper }}</b></td>
+        <td class="num">{{ "%+.3f"|format(c.mean_diff) }}</td>
+        <td class="num">{{ "%+.3f"|format(c.ci[0]) }} ~ {{ "%+.3f"|format(c.ci[1]) }}</td>
+        <td class="num">{{ c.wins }} / {{ c.ties }} / {{ c.losses }}</td>
+        <td class="num">{{ "%.4f"|format(c.p_value) }}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <div class="note warn" style="margin-top:12px"><b>统计解释：</b>n=38 的配对检验应谨慎解读；p 值只说明“在该测试集上差异是否稳定”，不等同于临床有效性。置信区间与效应量比单独的 p 值更重要。</div>
+  </div>
+  <div class="card">
+    <div class="card-head"><div><h3>最容易失败的病例（U-Net）</h3><p class="hint">按测试集 Dice 从低到高排列；小病灶、边界模糊或多发病灶是主要失败模式。</p></div></div>
+    <table>
+      <thead><tr><th>病例</th><th>病灶体积</th><th>Dice</th><th>Precision</th><th>Recall</th></tr></thead>
+      <tbody>
+      {% for r in worst_cases %}
+      <tr>
+        <td><b>{{ r.case_id.replace("sub-strokecase","#") }}</b></td>
+        <td class="num">{{ "%.1f"|format(r.volume) }} mL</td>
+        <td class="num">{{ "%.3f"|format(r.dice) }}</td>
+        <td class="num">{{ "%.3f"|format(r.precision) }}</td>
+        <td class="num">{{ "%.3f"|format(r.recall) }}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <div class="note" style="margin-top:12px"><b>误差来源：</b>（1）病灶小、边界与正常灰质相近；（2）预测过度扩散到周围白质；（3）2D 切片方法缺少三维上下文，层间不连续；这些将在“局限与改进”中讨论。</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-head"><div><h3>指标定义</h3></div></div>
+  <div class="grid g2">
+    <div class="formula">Dice = 2TP / (2TP + FP + FN)
+IoU  = TP / (TP + FP + FN)
+PA   = (TP + TN) / (TP + TN + FP + FN)
+Precision = TP / (TP + FP)
+Recall    = TP / (TP + FN)</div>
+    <div class="note">
+      <b>TP / FP / FN 的含义：</b>把专家标注为正、模型预测为正记为 TP；模型多预测的病灶为 FP；专家标注但模型漏掉的病灶为 FN。Dice 同时惩罚多报与漏报；IoU 更严格；Precision 反映“多报”，Recall 反映“漏报”。
+    </div>
+  </div>
+</div>
+{% endblock %}

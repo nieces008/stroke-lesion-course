@@ -1,0 +1,30 @@
+<view class="wrap">
+  <view class="hero" style="padding:30rpx 28rpx">
+    <view class="kicker">MODELS · SAME BUDGET, DIFFERENT INDUCTIVE BIAS</view>
+    <view class="title" style="font-size:36rpx">MLP / CNN / U-Net</view>
+    <view class="desc">相同输入 3×128×128、相同损失函数、相同优化器与 15 轮训练，只改变网络结构。</view>
+  </view>
+
+  <view class="card">
+    <view class="row"><view class="h">MLP 基线</view><text class="tag red">29.51 M</text></view>
+    <view class="p">整幅图像展平为 49,152 维，经 512、256 两个隐藏层，直接回归 16,384 个像素 logit。无卷积、无权重共享、无空间归纳偏置。</view>
+    <image class="img" src="{{base}}/figures/fig_arch_mlp.png" mode="widthFix"></image>
+  </view>
+
+  <view class="card">
+    <view class="row"><view class="h">CNN 基线</view><text class="tag orange">1.17 M</text></view>
+    <view class="p">4 个卷积块下采样到 16×16，1×1 卷积得到粗分割后双线性上采样。局部感受野与权重共享带来图像先验，但缺少解码器细节。</view>
+    <image class="img" src="{{base}}/figures/fig_arch_cnn.png" mode="widthFix"></image>
+  </view>
+
+  <view class="card">
+    <view class="row"><view class="h">U-Net（本文方法）</view><text class="tag">7.85 M</text></view>
+    <view class="p">4 级编码器-解码器；跳跃连接把同层高分辨率特征拼到解码器，兼顾语义与边界细节。</view>
+    <image class="img" src="{{base}}/figures/fig_arch_unet.png" mode="widthFix"></image>
+  </view>
+
+  <view class="card">
+    <view class="h">损失函数</view>
+    <view class="note">L = 0.5 × BCEWithLogits(pos_weight=5) + 0.5 × Soft Dice。BCE 提供稳定像素梯度，Dice 直接优化区域重叠，缓解病灶像素极度不平衡。</view>
+  </view>
+</view>
