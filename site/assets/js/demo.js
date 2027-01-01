@@ -137,13 +137,22 @@
     });
   }
 
+  function fetchModelBuffer() {
+    var cdn = 'https://cdn.jsdelivr.net/gh/nieces008/stroke-lesion-course@main/site/assets/model/cnn.onnx';
+    var local = 'assets/model/cnn.onnx';
+    function get(url) {
+      return fetch(url).then(function (res) {
+        if (!res.ok) throw new Error('模型文件加载失败');
+        return res.arrayBuffer();
+      });
+    }
+    return get(cdn).catch(function () { return get(local); });
+  }
+
   function ensureSession() {
     if (state.session) return Promise.resolve(state.session);
     return loadOrt().then(function (ort) {
-      return fetch('assets/model/cnn.onnx').then(function (res) {
-        if (!res.ok) throw new Error('模型文件加载失败');
-        return res.arrayBuffer();
-      }).then(function (buf) {
+      return fetchModelBuffer().then(function (buf) {
         return ort.InferenceSession.create(buf, {
           executionProviders: ['wasm'],
           graphOptimizationLevel: 'all'
