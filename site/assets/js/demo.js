@@ -98,11 +98,17 @@
       if (state.busy) return;
       setStatus('正在加载示例病例 #0193…', 'loading');
       exampleBtn.disabled = true;
+      var imgs = window.NEUROSEG_DEMO_IMAGES || {
+        flair: 'assets/demo/flair.png',
+        dwi: 'assets/demo/dwi.png',
+        adc: 'assets/demo/adc.png'
+      };
       Promise.all([
-        loadImage('assets/demo/flair.png'),
-        loadImage('assets/demo/dwi.png'),
-        loadImage('assets/demo/adc.png')
-      ]).then(function (imgs) {
+        loadImage(imgs.flair),
+        loadImage(imgs.dwi),
+        loadImage(imgs.adc)
+      ]).then(function (loaded) {
+        var imgs = loaded;
         setSlot('flair', imgs[0], true);
         setSlot('dwi', imgs[1], true);
         setSlot('adc', imgs[2], true);
