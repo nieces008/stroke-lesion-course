@@ -23,7 +23,7 @@
 - `slides/`：PPT 生成脚本与版式辅助模块。
 - `docs/`：实验报告 HTML / Markdown。
 - `deliverables/`：可直接提交的 PPT、PDF 报告、讲稿、压缩包。
-- `site/`：可部署到 GitHub Pages 的静态展示网站（无需后端）。
+- `site/`：可部署到 GitHub Pages 的静态展示网站（无需后端）。在线体验区支持上传 FLAIR/DWI/ADC 三张切片，使用 CNN ONNX 在浏览器本地推理；模型位于 `site/assets/model`，ORT 加载器在 `site/assets/vendor/ort`，WASM 运行时由 jsDelivr CDN 提供。
 
 ## 运行
 
@@ -49,7 +49,7 @@ py -3.14 src\build_report.py
 
 ## 网站与小程序
 
-静态展示网站位于 `site/`，可直接由 GitHub Pages 托管；本地预览：
+静态展示网站位于 `site/`，可直接由 GitHub Pages 托管；“在线体验”区可上传三张配准切片做浏览器本地 CNN 推理，也可加载示例病例 #0193。本地预览：
 
 ```powershell
 py -3.14 -m http.server 8765 --directory site

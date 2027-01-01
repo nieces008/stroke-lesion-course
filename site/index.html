@@ -24,6 +24,7 @@
     <a href="#dataset">数据集</a>
     <a href="#methods">方法</a>
     <a href="#results">结果</a>
+    <a href="#try">在线体验</a>
     <a href="#gallery">病例画廊</a>
     <a href="#download">下载</a>
   </nav>
@@ -296,9 +297,81 @@
     </div>
   </section>
 
+  <section class="section section-try" id="try">
+    <div class="section-head">
+      <div class="section-label">05 — TRY IT</div>
+      <div>
+        <h2>上传三张切片，在浏览器里完成分割</h2>
+        <p>模型直接在浏览器本地运行，图片不会上传到服务器。请选择同一层面的 FLAIR、DWI、ADC 三张切片；也可以先加载内置示例病例 #0193 直接体验。</p>
+      </div>
+    </div>
+
+    <div class="try-layout">
+      <div class="upload-panel reveal">
+        <div class="try-warning">
+          <b>仅供课程教学演示</b>
+          <span>不是医疗器械，不能用于临床诊断；请勿上传真实患者隐私影像。模型输出仅供学习参考。</span>
+        </div>
+
+        <div class="upload-grid">
+          <label class="upload-slot" data-slot="flair">
+            <input type="file" accept="image/png,image/jpeg">
+            <div class="slot-preview"><img alt="FLAIR 切片预览"><span class="slot-empty">FLAIR</span></div>
+            <div class="slot-label"><b>FLAIR</b><small>点击选择图片</small></div>
+          </label>
+          <label class="upload-slot" data-slot="dwi">
+            <input type="file" accept="image/png,image/jpeg">
+            <div class="slot-preview"><img alt="DWI 切片预览"><span class="slot-empty">DWI</span></div>
+            <div class="slot-label"><b>DWI</b><small>点击选择图片</small></div>
+          </label>
+          <label class="upload-slot" data-slot="adc">
+            <input type="file" accept="image/png,image/jpeg">
+            <div class="slot-preview"><img alt="ADC 切片预览"><span class="slot-empty">ADC</span></div>
+            <div class="slot-label"><b>ADC</b><small>点击选择图片</small></div>
+          </label>
+        </div>
+
+        <div class="try-steps">
+          <div><span>01</span><p><b>同一层面</b> 三张切片需要已配准到同一空间网格。</p></div>
+          <div><span>02</span><p><b>自动归一化</b> 每张图按 1%–99% 分位归一化并缩放到 128×128。</p></div>
+          <div><span>03</span><p><b>本地推理</b> CNN 在浏览器 WASM 中计算，图片不会离开本机。</p></div>
+        </div>
+
+        <div class="upload-actions">
+          <button type="button" class="btn-example" id="loadExample">加载示例病例</button>
+          <button type="button" class="btn-run" id="runInference" disabled>开始本地分割</button>
+        </div>
+
+        <div class="model-status" id="modelStatus"><i id="statusDot"></i><span id="statusText">选择三张切片，或点击“加载示例病例”</span></div>
+        <p class="try-privacy">所有处理都在本机浏览器内完成，图片不会上传；首次运行需下载约 16 MB 模型文件。模型：轻量 CNN，测试集 Dice 0.574。</p>
+      </div>
+
+      <div class="result-panel reveal">
+        <div class="result-head">
+          <div><span class="mono">LOCAL INFERENCE</span><h3>分割结果</h3></div>
+          <span class="tag-result">CNN · Dice 0.574</span>
+        </div>
+        <div class="result-stage">
+          <canvas id="resultCanvas" width="512" height="512"></canvas>
+          <div class="result-empty" id="resultEmpty">
+            <b>等待输入</b>
+            <span>选择三张切片后，预测结果会显示在这里</span>
+          </div>
+        </div>
+        <div class="result-meta">
+          <div><span>模型</span><b>CNN</b></div>
+          <div><span>测试集 Dice</span><b>0.574</b></div>
+          <div><span>预测病灶占比</span><b id="lesionPct">—</b></div>
+          <div><span>阈值</span><b>0.80</b></div>
+        </div>
+        <div class="result-legend"><span><i class="legend-fill"></i>预测病灶区域</span><span>底图：FLAIR</span></div>
+      </div>
+    </div>
+  </section>
+
   <section class="section" id="gallery">
     <div class="section-head">
-      <div class="section-label">05 — GALLERY</div>
+      <div class="section-label">06 — GALLERY</div>
       <div>
         <h2>每个病例，都能被单独检查</h2>
         <p>下面 12 个测试病例按病灶体积从小到大排列。每一行都是同一张 FLAIR 切片：专家标注、MLP、CNN 与 U-Net 的预测区域被叠加在同一空间里，便于直接比较。</p>
@@ -369,7 +442,7 @@
 
   <section class="section section-alt" id="download">
     <div class="section-head">
-      <div class="section-label">06 — DOWNLOAD</div>
+      <div class="section-label">07 — DOWNLOAD</div>
       <div>
         <h2>把结果带走，或者在本机复现</h2>
         <p>这个网站展示的是预计算好的测试结果与病例图。若要在本机运行 Flask 网站和小程序，需要按 README 准备 Python 环境与 ISLES-2022 预处理数据。</p>
@@ -405,7 +478,7 @@ py -3.14 -m pip install torch==2.9.1 --index-url https://download.pytorch.org/wh
 py -3.14 app\app.py
 
 <span class="c"># 打开 http://127.0.0.1:5000</span></pre>
-        <p class="run-note">静态网站只展示预计算结果；在线切换模型与阈值需要本地 Flask 服务和预处理后的 .npz 数据。</p>
+        <p class="run-note">浏览器演示使用 CNN（测试 Dice 0.574，阈值 0.80），全部在本机运行；更多模型与阈值切换可使用本地 Flask 服务。</p>
       </div>
     </div>
 
@@ -433,5 +506,6 @@ py -3.14 app\app.py
 </div>
 
 <script src="assets/js/main.js"></script>
+<script src="assets/js/demo.js"></script>
 </body>
 </html>

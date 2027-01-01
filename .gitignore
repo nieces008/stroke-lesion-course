@@ -9,3 +9,8 @@ shot*.js
 test-site*.js
 overflow*.js
 testpart*.bin
+test-*.js
+probe_*.py
+eval_single.py
+test_onnx.py
+expected_demo.py
